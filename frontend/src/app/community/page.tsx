@@ -88,11 +88,14 @@ export default function CommunityPage() {
       }
     };
 
+    const createPostTrigger = createPostTriggerRef.current;
+    const verificationTrigger = verificationTriggerRef.current;
+
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      if (createPostTriggerRef.current) createPostTriggerRef.current.focus();
-      else verificationTriggerRef.current?.focus();
+      if (createPostTrigger) createPostTrigger.focus();
+      else verificationTrigger?.focus();
     };
   }, [dialogOpen]);
 
