@@ -25,6 +25,14 @@ On development commit `8a80660c53ab18dd1d03f7e7b8428ac0c06b223f`:
 - Browser accessibility run [46857299606](https://github.com/aithavignesh/SkillBarter-Next/actions/runs/46857299606) passed, including browser route checks and staging smoke.
 - The staging-smoke workflow is designed to require the API readiness response to report status ready, database connected, exact commit SHA and development branch. This is useful exact-commit evidence for the commit above, but does not prove all authenticated business workflows.
 
+## Dependency security finding — 2026-12-04
+
+A fresh pull-request CI run on the audit change found that the root lockfile resolved Mongoose 8.24.7. The dependency audit reported one high-severity advisory (GHSA-xfcm-rmv3-crmq, CVE-2026-142596) and one moderate advisory (GHSA-25v4-hrwm-qj9f), both affecting the resolved 8.24.7 release. The patched release for the existing Mongoose 8.x major line is 8.24.10.
+
+A separate development-targeted security PR, [#96](https://github.com/aithavignesh/SkillBarter-Next/pull/96), updates the backend manifest and root lockfile to Mongoose 8.24.10. On its current head, the dependency audit, shared build, typecheck, lint, tests and production build have passed; the browser accessibility smoke is still running. Do not merge until both required workflows have completed successfully. This dependency change has not yet been deployed to staging or production.
+
+The Render staging service is currently on a Free plan in Singapore. Render's documentation states that regional outbound IP ranges are shared with other services in the same region; exclusive dedicated outbound IPs require a Pro workspace or higher and incur an additional monthly fee. The service's exact outbound ranges must be copied from its Render Dashboard Connect → Outbound tab before an Atlas allow-list decision. Do not substitute Render's inbound allow-list or assume that shared regional ranges provide exclusive isolation.
+
 ## Deployment and infrastructure
 
 Render service `skillbarter-next-api-staging` is on branch `development`. The latest deploy observed is live on commit `8a80660c53ab18dd1d03f7e7b8428ac0c06b223f`, completed 2026-12-02.
