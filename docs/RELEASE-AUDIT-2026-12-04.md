@@ -1,0 +1,89 @@
+# SkillBarter-Next release audit — 2026-12-04
+
+## Decision
+
+**NOT RELEASE-READY.** This audit uses current repository, Actions, Render, and Atlas evidence. It does not treat code presence, mocked tests, route aliases, or a successful deployment as proof of a complete production-ready user journey.
+
+Required architecture remains Next.js frontend + Express.js API + MongoDB. No production or legacy system was changed during this audit.
+
+## Repository and production protection
+
+- Repository: https://github.com/aithavignesh/SkillBarter-Next
+- Default branch: `main`; current head observed: `e3c556fbc25df68ff129a3eeca447c8761c0470e`.
+- Development head observed: `8a80660c53ab18dd1d03f7e7b8428ac0c06b223f`.
+- Legacy repository `aithavignesh/SkillBarter` main observed at `e167793465ab638824d4fd066a70556ad9a1de41`.
+- GitHub branch metadata reports new `main`, new `development`, and legacy `main` as unprotected. New `main` has required status checks disabled. Treat this as a release-control blocker; do not enable risky changes to production branches during this audit.
+- Open PR #69 remains open and points at a November 18 documentation branch. It is stale relative to current development; do not merge as release evidence.
+- No production branch, production deployment, legacy production database, or new-repository production database was modified.
+
+## Architecture and current CI
+
+The current tree and workflow configuration retain Next.js, Express and MongoDB. The `CI` workflow on development includes dependency installation, a moderate/high/critical npm audit gate, shared build, typecheck, lint, tests and production build.
+
+On development commit `8a80660c53ab18dd1d03f7e7b8428ac0c06b223f`:
+- CI run [46857299621](https://github.com/aithavignesh/SkillBarter-Next/actions/runs/46857299621) passed. Its job steps confirm dependency audit gate, shared build, typecheck, lint, test suite and production build.
+- Browser accessibility run [46857299606](https://github.com/aithavignesh/SkillBarter-Next/actions/runs/46857299606) passed, including browser route checks and staging smoke.
+- The staging-smoke workflow is designed to require the API readiness response to report status ready, database connected, exact commit SHA and development branch. This is useful exact-commit evidence for the commit above, but does not prove all authenticated business workflows.
+
+## Deployment and infrastructure
+
+Render service `skillbarter-next-api-staging` is on branch `development`. The latest deploy observed is live on commit `8a80660c53ab18dd1d03f7e7b8428ac0c06b223f`, completed 2026-12-02.
+
+Current live Render service settings still show:
+- `healthCheckPath` is empty, despite repository `render.yaml` specifying `/api/v1/ready`.
+- `autoDeployTrigger` is `commit`, while `render.yaml` specifies `checksPass`.
+- Render inbound IP allow-list is open to everyone; this is not the same as the service's outbound egress address and cannot be used to derive Atlas allow-list values.
+
+The readiness endpoint could not be independently fetched through the current external web inspection path in this audit. Do not infer a fresh live readiness response from the prior workflow run. A Render Blueprint plan should be generated and reviewed before applying any configuration sync. No service configuration was changed.
+
+## MongoDB Atlas network security
+
+Atlas project `SkillBarter-Next-Development` was inspected directly. Its network access list contains one entry: `0.0.0.0/0`. This permits connections from all IPv4 addresses and is a release security blocker.
+
+Do not replace it with guessed IPs. Determine the actual Render staging outbound egress CIDRs or a supported private networking path first, validate connectivity from the service, then narrow the allow-list. No Atlas network change was made, to avoid locking out staging. Do not alter production database access.
+
+## UI parity and accessibility
+
+- The previous UI parity audit recorded 19 unchecked checklist items; this remains the latest evidence available in this audit.
+- The prior audit identified compatibility route aliases that collapse distinct legacy screens into shared destinations, including skills, discover, matches, community and settings.
+- Workshop create/publish/member-workshop routes were not demonstrated as distinct complete workflows; workshop publishing was previously gated on premium entitlement.
+- A route count or passing automated browser smoke does not establish page-by-page parity. Matched screenshots, real interaction comparison, keyboard-only checks and screen-reader acceptance remain outstanding.
+- The current automated browser suite tests configured routes at mobile, tablet and desktop viewports using Playwright/axe, but does not constitute manual WCAG 2.2 AA sign-off.
+
+## Authentication, email/OTP and authorization
+
+Automated tests and implementation exist for authentication/session behavior, but this audit does not contain fresh staging evidence for:
+- an unverified member completing onboarding while remaining blocked from protected features until verification;
+- successful real inbox email verification and OTP delivery to a real handset;
+- admin versus non-admin authorization on live staging;
+- block enforcement, report submission/moderation, and profile privacy behavior under real staging accounts.
+
+Do not treat provider configuration or unit tests as proof of delivery to recipients.
+
+## End-to-end marketplace journey
+
+No current evidence was found for a real two-account staging journey covering:
+1. two separate registrations and onboarding;
+2. reciprocal skills and a genuine match;
+3. request and acceptance;
+4. scheduling;
+5. participant-only messaging;
+6. completion;
+7. reviews from both participants.
+
+Isolated automated tests or mocked users do not satisfy this criterion. The full lifecycle must be run on staging with controlled test accounts and verified persisted records.
+
+## Required next work
+
+1. Resolve UI parity gaps with distinct implementations for any missing screens; keep changes on feature branches and verify them against the legacy UI without modifying the legacy app.
+2. Run staging onboarding/verification-gate tests with verified and unverified test accounts.
+3. Capture actual inbox email and handset OTP delivery evidence.
+4. Test live admin authorization, blocks, reports and privacy controls with separate roles/accounts.
+5. Reconcile Render Blueprint settings after reviewing the exact proposed plan; ensure deployment checks gate release.
+6. Establish verified Render outbound egress or private networking, then restrict Atlas staging access from `0.0.0.0/0`.
+7. Complete a real two-user staging lifecycle and verify the corresponding MongoDB records.
+8. Add branch protections/required checks for new `main` before production promotion, while preserving the current production and legacy branch heads.
+
+## Safety statement
+
+No data migration is claimed. No production branch, production deployment, legacy repository, or production database was modified. Keep the architecture fixed and continue reversible development on feature branches and `development`. Do not promote until every release gate has current, direct evidence.
