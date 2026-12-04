@@ -12,7 +12,7 @@ Required architecture remains Next.js frontend + Express.js API + MongoDB. No pr
 - Default branch: `main`; current head observed: `e3c556fbc25df68ff129a3eeca447c8761c0470e`.
 - Development head observed: `8a80660c53ab18dd1d03f7e7b8428ac0c06b223f`.
 - Legacy repository `aithavignesh/SkillBarter` main observed at `e167793465ab638824d4fd066a70556ad9a1de41`.
-- GitHub branch metadata reports new `main`, new `development`, and legacy `main` as unprotected. New `main` has required status checks disabled. Treat this as a release-control blocker; do not enable risky changes to production branches during this audit.
+- GitHub branch metadata reports new `main`, new `development`, and legacy `main` as unprotected. The branch-protection details endpoint returned 403 for this integration, so the exact required-check configuration could not be inspected. Treat the lack of branch protection as a release-control blocker; do not promote to production.
 - Open PR #69 remains open and points at a November 18 documentation branch. It is stale relative to current development; do not merge as release evidence.
 - No production branch, production deployment, legacy production database, or new-repository production database was modified.
 
