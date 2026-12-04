@@ -68,6 +68,10 @@ Automated tests and implementation exist for authentication/session behavior, bu
 
 Do not treat provider configuration or unit tests as proof of delivery to recipients.
 
+## Existing automated lifecycle coverage
+
+`backend/tests/integration.test.ts` contains an HTTP-level two-user journey through registration, unverified onboarding, verification, reciprocal matching, request/acceptance, session scheduling/confirmation, private messaging, mutual completion, one participant's review, safety reporting/blocking, and admin checks. The backend Vitest setup starts an isolated `MongoMemoryServer` for the suite. This is meaningful automated integration coverage, but it is **not** a run against the deployed Render staging service or the staging MongoDB database. The separate two-sided review service test covers both participants' reviews in isolation; live two-account staging persistence remains unverified.
+
 ## End-to-end marketplace journey
 
 No current evidence was found for a real two-account staging journey covering:
