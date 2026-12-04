@@ -53,7 +53,7 @@ Do not replace it with guessed IPs. Determine the actual Render staging outbound
 ## UI parity and accessibility
 
 - The previous UI parity audit recorded 19 unchecked checklist items; this remains the latest evidence available in this audit.
-- The prior audit identified compatibility route aliases that collapse distinct legacy screens into shared destinations, including skills, discover, matches, community and settings.
+- The current `frontend/src/app/[...legacy]/page.tsx` still redirects legacy `groups` and `group-details` screens to the generic `/community` feed. The current tree contains no dedicated group model, module, API route or group page, so these are not distinct migrated group workflows. Other legacy screens also intentionally map to shared feature destinations; verify each interaction against the original before treating it as page parity.
 - Workshop create/publish/member-workshop routes were not demonstrated as distinct complete workflows; workshop publishing was previously gated on premium entitlement.
 - A route count or passing automated browser smoke does not establish page-by-page parity. Matched screenshots, real interaction comparison, keyboard-only checks and screen-reader acceptance remain outstanding.
 - The current automated browser suite tests configured routes at mobile, tablet and desktop viewports using Playwright/axe, but does not constitute manual WCAG 2.2 AA sign-off.
