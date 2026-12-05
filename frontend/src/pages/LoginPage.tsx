@@ -163,8 +163,8 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="login-page min-h-[85vh] bg-[#f7f7f5] px-5 pb-12 pt-36 sm:px-8 sm:pb-16 sm:pt-40">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_31rem] lg:items-start lg:gap-14">
-        <div className="login-intro lg:sticky lg:top-10">
+      <div className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_31rem] lg:items-start lg:gap-14">
+        <div className="login-intro min-w-0 lg:sticky lg:top-10">
           <Link to="/" className="login-brand inline-flex items-center gap-3" aria-label="SkillBarter home">
             <span className="flex h-10 w-10 items-center justify-center bg-[#17233b] text-white"><Repeat className="h-5 w-5" /></span>
             <span className="text-[18px] font-bold tracking-[-0.04em] text-[#17233b]">Skill<span className="text-[#d31d24]">Barter</span></span>
