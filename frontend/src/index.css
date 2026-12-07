@@ -1973,6 +1973,7 @@ header.sticky.top-0.z-30 .text-slate-600 { color: #66738a !important; }
   position: relative;
   display: flex;
   width: 100%;
+  min-width: 0;
   max-width: 520px;
   justify-content: space-between;
   gap: 2px;
@@ -2007,7 +2008,7 @@ header.sticky.top-0.z-30 .text-slate-600 { color: #66738a !important; }
   z-index: 3;
   width: auto;
   min-width: 0;
-  min-height: 36px;
+  min-height: 44px;
   flex: 1 1 0;
   justify-content: center;
   gap: 4px;
@@ -2017,7 +2018,13 @@ header.sticky.top-0.z-30 .text-slate-600 { color: #66738a !important; }
 }
 
 .spotlight-nav__item--mobile .spotlight-nav__icon { width: 15px; height: 15px; }
-.spotlight-nav__item--mobile .spotlight-nav__label { display: inline; font-size: 9px; }
+.spotlight-nav__item--mobile .spotlight-nav__label {
+  display: inline;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal;
+}
 .spotlight-nav__item--mobile.spotlight-nav__item--active,
 .spotlight-nav__item--mobile:hover,
 .spotlight-nav__item--mobile:focus-visible {
