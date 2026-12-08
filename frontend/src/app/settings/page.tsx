@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { usePwa } from "../../context/PwaContext";
 import { AppPageShell } from "../../components/ui/AppPageShell";
 import { api } from "../../services/api";
-import { ShieldCheck, Lock, AlertCircle, CheckCircle2 } from "lucide-react";
+import { ShieldCheck, Lock, AlertCircle, CheckCircle2, Smartphone, Download } from "lucide-react";
 
 export default function SettingsPage() {
   const { user, setUser } = useAuth();
+  const { canInstallNatively, isIos, isStandalone, isInstalled, triggerInstall, swRegistered } = usePwa();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -59,16 +61,8 @@ export default function SettingsPage() {
   };
 
   return (
-    <AppPageShell title="Account Settings" eyebrow="Preferences" description="Manage your account security and profile details." icon={<ShieldCheck className="h-4 w-4" />}>
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <div>
-        <span className="text-xs font-bold uppercase tracking-wider text-red-600">
-          Preferences
-        </span>
-        <h1 className="mt-1 text-3xl font-extrabold text-slate-900">Account Settings</h1>
-        <p className="mt-1 text-sm text-slate-500">Manage your security credentials and profile privacy.</p>
-      </div>
-
+    <AppPageShell title="Account Settings" eyebrow="Preferences" description="Manage your account security, privacy settings, and app installation." icon={<ShieldCheck className="h-4 w-4" />}>
+    <div className="mx-auto max-w-3xl space-y-8">
       {/* Account Info Card */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4 shadow-sm">
         <h2 className="text-base font-bold text-slate-900">Account Status</h2>
@@ -168,12 +162,14 @@ export default function SettingsPage() {
 
         <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-700 mb-1">
+            <label htmlFor="settings-current-password" className="block text-xs font-semibold uppercase text-slate-700 mb-1">
               Current Password
             </label>
             <input
+              id="settings-current-password"
               type="password"
               required
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className="w-full rounded-xl border border-slate-300 p-2.5 text-sm"
@@ -182,12 +178,14 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-700 mb-1">
+            <label htmlFor="settings-new-password" className="block text-xs font-semibold uppercase text-slate-700 mb-1">
               New Password
             </label>
             <input
+              id="settings-new-password"
               type="password"
               required
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full rounded-xl border border-slate-300 p-2.5 text-sm"
@@ -198,12 +196,50 @@ export default function SettingsPage() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-xl bg-red-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+            className="rounded-xl bg-[#d31d24] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#b71920] disabled:opacity-50"
           >
             {loading ? "Updating..." : "Update Password"}
           </button>
         </form>
       </div>
+
+      {/* App & PWA Installation Status */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4 shadow-sm" aria-labelledby="pwa-settings-heading">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-[#d31d24]">
+            <Smartphone className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 id="pwa-settings-heading" className="text-base font-bold text-slate-900">Install SkillBarter App</h2>
+            <p className="text-xs text-slate-500">
+              {isStandalone || isInstalled
+                ? "You are running SkillBarter as an installed app."
+                : "Install SkillBarter directly to your home screen without visiting an app store."}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs">
+          <div>
+            <p className="font-semibold text-slate-900">
+              Status: {isStandalone || isInstalled ? "Installed (Standalone)" : "Web Browser"}
+            </p>
+            <p className="mt-1 text-slate-500">
+              Offline &amp; Update Engine: {swRegistered ? "Active" : "Browser-managed"}
+            </p>
+          </div>
+          {!isStandalone && !isInstalled && (canInstallNatively || isIos) && (
+            <button
+              type="button"
+              onClick={() => void triggerInstall()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d31d24] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b71920]"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {isIos ? "View iOS Install Steps" : "Install App"}
+            </button>
+          )}
+        </div>
+      </section>
     </div>
     </AppPageShell>
   );

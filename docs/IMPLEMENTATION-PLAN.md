@@ -138,10 +138,12 @@ Status definitions:
 
 ---
 
-## Milestone 17: Frontend Experience
-- [x] **23 Next.js Routes**: **VERIFIED** (Compiled and prerendered static/dynamic pages with zero errors).
-- [x] **Tailwind CSS & Responsive Layout**: **VERIFIED**.
+## Milestone 17: Frontend Experience, UI Migration & PWA
+- [x] **Next.js App Router Routes**: **VERIFIED** (All App Router routes including `/offline` and `/manifest.webmanifest` compiled cleanly with zero errors via `next build --webpack`).
+- [x] **Bhuvan UI Migration Integration**: **VERIFIED** (Integrated `SpotlightNavigation`, interactive landing page sections & imagery, editorial split `/login` & `/register`, `ThemeContext` dark mode, `ToastContext`, enhanced `Navbar`, `AppPageShell`, Community pathways, and form/a11y refinements).
+- [x] **Tailwind CSS & WCAG Accessibility Audit**: **VERIFIED** (`frontend/tests/a11y-smoke.mjs` passes with 0 blocking axe violations and 0 horizontal overflow across mobile, tablet, and desktop viewports).
 - [x] **Live API Integration**: **VERIFIED** (All pages bound to `api` client).
+- [x] **Installable Progressive Web App (PWA)**: **VERIFIED** (Manifest, standard/maskable/Apple icons, security-scoped `sw.js`, `/offline` fallback, Android/Desktop `beforeinstallprompt`, iOS Safari manual Add to Home Screen sheet, and SW update flow verified in Playwright; physical iOS/Android hardware testing and live Vercel staging verification pending merge/deploy).
 
 ---
 

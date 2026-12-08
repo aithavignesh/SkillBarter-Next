@@ -70,14 +70,22 @@ npm test -w frontend
    - Verifies API client exports and registration/onboarding schemas.
    - Verifies reserved search characters are URL-encoded for skills, matches, and admin search.
    - Verifies expired access tokens refresh once and retry the request.
+2. **`tests/pwa.test.ts`** (5 tests)
+   - Verifies Web App Manifest structure, icons, maskable icons, and standalone config.
+   - Verifies iOS/Android/Desktop platform install detection, Safari-on-iOS checks, and standalone mode detection.
+3. **`tests/a11y-smoke.mjs`** (Playwright + axe-core browser suite)
+   - Verifies route status, zero horizontal overflow, form label/keyboard focus order, guest/unverified/onboarding access gates, and zero blocking WCAG 2.0/2.1/2.2 A/AA axe violations across mobile, tablet, and desktop viewports.
 
 ---
 
 ## 4. Current Test Verification Evidence
 
-Latest completed CI run before the deployment-template-only update:
-- Backend: **8 test files, 51 passed tests, 0 failures**.
-- Frontend: **1 test file, 5 passed tests, 0 failures**.
-- Total: **56 passed tests, 0 failures**.
+Verified locally on `feature/ui-migration-pwa`:
+- Backend (`npm test -w backend`): **22 test files, 102 passed tests, 0 failures**.
+- Frontend (`npm test -w frontend`): **2 test files, 10 passed tests, 0 failures**.
+- Typecheck (`npm run typecheck`): **PASS** (0 errors across `shared`, `backend`, `frontend`).
+- Lint (`npm run lint`): **PASS** (0 errors across `shared`, `backend`, `frontend`).
+- Browser A11y & Route Smoke (`frontend/tests/a11y-smoke.mjs`): **PASS** (`A11Y_EXIT=0` across mobile, tablet, desktop).
+- Browser PWA & Migrated UI E2E: **PASS** (manifest, icons, `sw.js` headers, migrated UI/dark mode, `beforeinstallprompt`, iOS Safari prompt sheet, offline fallback, and `v1` -> `v2` SW update).
 
-The CI workflow also runs workspace type checking, linting, dependency audit (blocking high/critical findings), and the full production build. Confirm the latest workflow run is green before releasing.
+CI also runs workspace type checking, linting, dependency audit, backend/frontend Vitest suites, a11y smoke, and the full production build (`npm run build`).

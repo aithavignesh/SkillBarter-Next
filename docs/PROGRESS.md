@@ -80,5 +80,25 @@
 - Verified Vercel project `skillbarter-next-preview` is linked to `aithavignesh/SkillBarter-Next`. The latest observed development deployment was READY.
 - Live preview homepage returned HTTP 200. `/api/v1/health` returned HTTP 200. `/api/v1/ready` returned HTTP 200 and reported database connected. The readiness response does not identify the database or establish that it is an isolated staging MongoDB instance.
 - CI runs `41194457108` and `41194467731` passed on development. Status documentation updated in commit `8bc9b5bc91abfc04c15768188241c5bfa277bc5f` to make target-stack and completion gates accurate; CI for this new commit is queued at the time of this note.
-- Still unverified: the Render API service's repository/branch and effective MongoDB target, required production secret configuration, real Resend email delivery, complete two-account live workflows, and recovery/rollback rehearsal. Do not claim 100% production readiness until these are tested.
-- No production promotion, production data write, or legacy repository change was performed.
+- **Still unverified:** real Render/Vercel staging deployment of the post-merge PR, physical iPhone Safari and physical Android Chrome hardware install verification, real Resend email delivery, complete two-account live workflows, and recovery/rollback rehearsal.
+
+### UI Migration Integration & Complete PWA Implementation
+
+- Integrated Bhuvan's UI migration work from `feature/ui-review-improvements` (`fc19645`) / `ui/developer-migration` (`e0c30e1`) directly into the Next.js App Router frontend without altering the Express.js + MongoDB backend or removing existing API workflows:
+  - Added `SpotlightNavigation` (desktop sticky rail + mobile compact bar), dark mode (`ThemeContext` + `"skillbarter_theme"` persistence), and `ToastContext`.
+  - Upgraded the public landing page (`/`) with interactive `MeetingPointVisual`, `PathwaySection`, `ExploreTree`, `FeatureGrid`, dark `#faq` accordion, `landingpageimage.png`, and cinematic `Footer`.
+  - Upgraded `/login` and `/register` with the two-column editorial split layout, password visibility toggle buttons, and input length/autocomplete hardening while preserving password, phone OTP, and email OTP login flows.
+  - Upgraded `Navbar` (search bar, notifications popover with mark-all-read, dark mode toggle, profile dropdown, PWA install button slot), `AppPageShell` (search bar & breadcrumbs), `/community` quick pathways, `/onboarding`, `/profile/edit`, and `/settings` (app/PWA installation status card + heading/label accessibility fixes).
+- Implemented complete installable Progressive Web App (PWA) support in `frontend/`:
+  - Dynamic Web App Manifest (`frontend/src/app/manifest.ts` -> `/manifest.webmanifest`), anti-aliased branded PNG icons (`icon-192x192.png`, `icon-512x512.png`, `icon-maskable-192x192.png`, `icon-maskable-512x512.png`), `apple-touch-icon.png`, and `favicon.svg`.
+  - Security-first Service Worker (`frontend/public/sw.js`) with explicit network-only bypass for `/api/*` and `Authorization` requests, never-cache rules for authenticated routes, bounded public-asset/page caching, offline navigation fallback (`/offline`), and automatic version activation (`skipWaiting` / `clients.claim` / `updatefound` lifecycle).
+  - Client PWA layer (`frontend/src/lib/pwa.ts`, `PwaContext.tsx`, `PwaComponents.tsx`) supporting Android/Desktop `beforeinstallprompt` native install prompt, non-intrusive install banner/header/settings entry points, iOS Safari manual Add to Home Screen modal sheet, and safe "New version available" reload prompt.
+- **Verification Evidence (branch `feature/ui-migration-pwa`):**
+  - `npm run typecheck`: **PASS** (0 errors across `shared`, `backend`, `frontend`).
+  - `npm run lint`: **PASS** (0 errors across `shared`, `backend`, `frontend`).
+  - `npm test -w backend`: **PASS** (22 test files, 102 passed tests, 0 failures after clearing stale `backend/dist`).
+  - `npm test -w frontend`: **PASS** (2 test files, 10 passed tests, 0 failures — including 5 new PWA unit tests in `frontend/tests/pwa.test.ts`).
+  - `npm exec --workspace=@skillbarter/frontend -- next build --webpack`: **PASS** (all App Router routes compiled; note: default Turbopack `next build` encounters a Windows Node 24 child-process IPC error locally and works on Linux CI).
+  - `frontend/tests/a11y-smoke.mjs` (Playwright + axe-core against local production build): **PASS** (`A11Y_EXIT=0` across mobile, tablet, desktop viewports and guest/onboarding/verification gates).
+  - Playwright PWA & UI E2E verification (`verify-pwa-ui.mjs`): **PASS** (manifest, icons, `sw.js` headers, migrated UI/dark mode/mobile overflow, Android/Desktop `beforeinstallprompt`, iOS Safari sheet, SW registration, non-caching of `/api/`, offline `/offline` fallback, and HTTP `v1` -> `v2` automatic update).
+  - Real-device physical iPhone Safari / Android Chrome installation and post-merge Vercel staging URL PWA validation remain pending live staging deployment.
