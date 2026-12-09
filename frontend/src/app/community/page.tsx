@@ -6,7 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import { AppPageShell } from "../../components/ui/AppPageShell";
 import { CommunityPostDto } from "@skillbarter/shared";
-import { MessageSquare, Plus, Trash2, Tag, AlertCircle } from "lucide-react";
+import { MessageSquare, Plus, Trash2, Tag, AlertCircle, Compass, Users, Sparkles, ArrowRight } from "lucide-react";
 
 export default function CommunityPage() {
   const { user, loading: authLoading } = useAuth();
@@ -142,6 +142,49 @@ export default function CommunityPage() {
       actions={user ? (user.isEmailVerified ? <button ref={createPostTriggerRef} type="button" aria-haspopup="dialog" aria-controls={showModal ? "create-post-dialog" : undefined} onClick={() => setShowModal(true)} className="sb-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs"><Plus className="h-4 w-4" /> Share a Post</button> : <Link ref={verificationTriggerRef} href="/verify-email" className="sb-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs">Verify email to post</Link>) : undefined}
     >
       <div className="space-y-8">
+      {/* Bhuvan's Community Quick Pathways */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#2b3442] dark:bg-[#171c26]">
+          <Compass aria-hidden="true" className="h-5 w-5 text-[#d31d24]" />
+          <h2 className="mt-3 text-base font-bold text-[#17233b] dark:text-[#f2f5f8]">Find learning partners</h2>
+          <p className="mt-1 text-xs leading-5 text-[#556277] dark:text-[#c3ccd7]">
+            Find peers who can teach what you want to learn and discover students who can learn from you.
+          </p>
+          <Link
+            href="/discover"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#d31d24] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#b71920] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2"
+          >
+            Discover <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </Link>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#2b3442] dark:bg-[#171c26]">
+          <Sparkles aria-hidden="true" className="h-5 w-5 text-[#d31d24]" />
+          <h2 className="mt-3 text-base font-bold text-[#17233b] dark:text-[#f2f5f8]">Run a learning session</h2>
+          <p className="mt-1 text-xs leading-5 text-[#556277] dark:text-[#c3ccd7]">
+            Host a focused peer-learning session around a skill you can teach. Keep it practical and useful.
+          </p>
+          <Link
+            href="/workshops/create-workshop"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-[#17233b] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:border-[#354050] dark:text-[#f2f5f8] dark:hover:bg-[#202733]"
+          >
+            Create learning session
+          </Link>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#2b3442] dark:bg-[#171c26]">
+          <Users aria-hidden="true" className="h-5 w-5 text-[#d31d24]" />
+          <h2 className="mt-3 text-base font-bold text-[#17233b] dark:text-[#f2f5f8]">Build your learning network</h2>
+          <p className="mt-1 text-xs leading-5 text-[#556277] dark:text-[#c3ccd7]">
+            Meet peers around shared skills, projects and career goals across SkillBarter.
+          </p>
+          <Link
+            href="/connections"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-[#17233b] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:border-[#354050] dark:text-[#f2f5f8] dark:hover:bg-[#202733]"
+          >
+            View connections
+          </Link>
+        </section>
+      </div>
+
       {loading ? (
         <div className="p-12 text-center text-sm text-slate-500">Loading community discussions...</div>
       ) : posts.length === 0 ? (

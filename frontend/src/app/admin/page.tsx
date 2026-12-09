@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
+import { AppPageShell } from "../../components/ui/AppPageShell";
 import { PlatformStatsDto, ReportDto } from "@skillbarter/shared";
 import { ShieldCheck } from "lucide-react";
 
@@ -134,16 +135,30 @@ function AdminDashboardContent() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
-          <ShieldCheck className="h-3.5 w-3.5" /> Administrative Control Panel
-        </span>
-        <h1 className="mt-2 text-3xl font-extrabold text-slate-900">Platform Governance & Moderation</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Supervise user safety, resolve moderation reports, and monitor platform metrics.
-        </p>
-      </div>
+    <AppPageShell
+      eyebrow="Administrative Control Panel"
+      icon={<ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />}
+      title="Platform Governance & Moderation"
+      description="Supervise user safety, resolve moderation reports, and monitor platform metrics."
+      actions={
+        <div className="flex flex-wrap gap-1.5" aria-label="Admin sections">
+          {(["overview", "users", "reports", "audit"] as const).map((section) => (
+            <Link
+              key={section}
+              href={section === "overview" ? "/admin" : `/admin?section=${section}`}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                tab === section
+                  ? "bg-[#d31d24] text-white"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2b3442] dark:bg-[#171c26] dark:text-[#c3ccd7]"
+              }`}
+            >
+              {section === "overview" ? "Overview" : section === "users" ? "People" : section === "reports" ? "Reports" : "Audit"}
+            </Link>
+          ))}
+        </div>
+      }
+    >
+      <div className="space-y-8">
 
       {/* Platform Metric Cards */}
       {stats && (
@@ -481,7 +496,8 @@ function AdminDashboardContent() {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </AppPageShell>
   );
 }
 

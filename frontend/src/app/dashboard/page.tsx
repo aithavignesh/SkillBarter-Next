@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
+import { AppPageShell } from "../../components/ui/AppPageShell";
 import { ExchangeDto, NotificationDto } from "@skillbarter/shared";
 import {
   Compass,
@@ -87,49 +88,41 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <AppPageShell
+      eyebrow="Welcome Back"
+      icon={<Award aria-hidden="true" className="h-3.5 w-3.5" />}
+      title={`Hello, ${user?.displayName || "Member"}!`}
+      description="Ready to learn and share skills today?"
+      actions={
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-center shadow-sm dark:border-[#2b3442] dark:bg-[#171c26]">
+            <span className="block text-base font-extrabold text-slate-900 dark:text-[#f2f5f8]">
+              ★ {user?.reputationScore.toFixed(1)}
+            </span>
+            <span className="text-[11px] text-slate-500 dark:text-[#aab4c2]">Reputation</span>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-center shadow-sm dark:border-[#2b3442] dark:bg-[#171c26]">
+            <span className="block text-base font-extrabold text-slate-900 dark:text-[#f2f5f8]">
+              {user?.completedExchangesCount}
+            </span>
+            <span className="text-[11px] text-slate-500 dark:text-[#aab4c2]">Completed</span>
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-8">
       {loadError && (
-        <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-rose-900/50 dark:bg-[#2a171c]">
           <div>
-            <p className="font-semibold text-red-800">Some dashboard data couldn&apos;t be loaded.</p>
-            <p className="mt-1 text-sm text-red-700">Your account is still available. Retry to load exchanges and notifications.</p>
+            <p className="font-semibold text-red-800 dark:text-rose-200">Some dashboard data couldn&apos;t be loaded.</p>
+            <p className="mt-1 text-sm text-red-700 dark:text-rose-300">Your account is still available. Retry to load exchanges and notifications.</p>
           </div>
           <button type="button" onClick={() => { setLoading(true); void loadDashboard(); }} className="shrink-0 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2">Retry</button>
         </div>
       )}
-      {/* Top Welcome Card */}
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-red-700">
-              Welcome Back
-            </span>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">
-              Hello, {user?.displayName}!
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Ready to learn and share skills today?
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4 border-t sm:border-t-0 sm:border-l border-slate-200 pt-4 sm:pt-0 sm:pl-6">
-            <div className="text-center">
-              <span className="block text-xl font-extrabold text-slate-900">
-                ★ {user?.reputationScore.toFixed(1)}
-              </span>
-              <span className="text-xs text-slate-500">Reputation</span>
-            </div>
-            <div className="text-center">
-              <span className="block text-xl font-extrabold text-slate-900">
-                {user?.completedExchangesCount}
-              </span>
-              <span className="text-xs text-slate-500">Completed</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick action cards */}
-        <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {/* Quick action cards */}
+      <div className="sb-surface p-5 sm:p-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <Link
             href="/discover"
             className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-4 hover:bg-red-50 hover:border-red-200 transition-colors text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
@@ -268,6 +261,7 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </AppPageShell>
   );
 }

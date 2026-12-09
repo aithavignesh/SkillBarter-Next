@@ -40,8 +40,8 @@ function VerifyEmailContent() {
   }, [searchParams]);
 
   return (
-    <div className="flex min-h-[calc(100vh-140px)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-3xl border border-slate-200 bg-white p-8 sm:p-10 text-center shadow-lg">
+    <div className="auth-page flex min-h-[calc(100vh-140px)] items-center justify-center px-4 py-12">
+      <div className="auth-card w-full max-w-md space-y-6 rounded-3xl border border-slate-200 bg-white p-8 sm:p-10 text-center shadow-lg dark:border-[#2b3442] dark:bg-[#171c26]">
         {status === "success" ? (
           <div className="space-y-4">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
