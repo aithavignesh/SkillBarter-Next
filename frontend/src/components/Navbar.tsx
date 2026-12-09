@@ -180,8 +180,8 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-[#2b3442] dark:bg-[#171c26]/95">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-4 lg:gap-6">
           <Link
             href={user ? "/dashboard" : "/"}
             className="flex shrink-0 items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 sm:gap-2"
@@ -190,7 +190,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d31d24] text-white shadow-sm sm:h-9 sm:w-9">
               <Repeat aria-hidden="true" className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
-            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#f2f5f8] sm:text-xl">
+            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-[#f2f5f8] sm:text-xl">
               SkillBarter
             </span>
           </Link>
@@ -215,7 +215,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {user && (
             <form onSubmit={handleSearchSubmit} className="relative hidden 2xl:block">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -240,7 +240,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
             onClick={toggleTheme}
             aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
             title={theme === "light" ? "Dark mode" : "Light mode"}
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#c3ccd7] dark:hover:bg-[#202733] dark:hover:text-white"
+            className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#c3ccd7] dark:hover:bg-[#202733] dark:hover:text-white sm:p-2"
           >
             {theme === "light" ? <Moon aria-hidden="true" className="h-4 w-4 sm:h-4 sm:w-4" /> : <Sun aria-hidden="true" className="h-4 w-4 sm:h-4 sm:w-4" />}
           </button>
@@ -397,16 +397,16 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
           </div>
 
           {/* Mobile Controls */}
-          <div className="flex items-center gap-1 lg:hidden">
+          <div className="flex items-center gap-0.5 lg:hidden">
             {user && (
               <Link
                 href="/notifications"
                 aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-                className="relative rounded-lg p-2 text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#c3ccd7]"
+                className="relative rounded-lg p-1.5 text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#c3ccd7] sm:p-2"
               >
                 <Bell aria-hidden="true" className="h-5 w-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
@@ -415,7 +415,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="rounded-lg p-2 text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#edf2f7]"
+              className="rounded-lg p-1.5 text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#edf2f7] sm:p-2"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls="skillbarter-mobile-menu"

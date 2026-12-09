@@ -28,7 +28,7 @@ export function PwaInstallButton() {
     <button
       type="button"
       onClick={() => void triggerInstall()}
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d31d24]/35 bg-red-50 px-2 py-1.5 text-[11px] font-semibold text-[#b71920] transition-colors hover:bg-[#d31d24] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:border-[#ff858a]/35 dark:bg-[#2d1a1f] dark:text-[#ff858a] dark:hover:bg-[#d31d24] dark:hover:text-white sm:px-2.5 sm:text-xs"
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#d31d24]/35 bg-red-50 px-2 py-1 text-[11px] font-semibold text-[#b71920] transition-colors hover:bg-[#d31d24] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:border-[#ff858a]/35 dark:bg-[#2d1a1f] dark:text-[#ff858a] dark:hover:bg-[#d31d24] dark:hover:text-white sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-xs"
     >
       <Download aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span>Install App</span>
