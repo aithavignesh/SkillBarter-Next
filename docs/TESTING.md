@@ -70,10 +70,12 @@ npm test -w frontend
    - Verifies API client exports and registration/onboarding schemas.
    - Verifies reserved search characters are URL-encoded for skills, matches, and admin search.
    - Verifies expired access tokens refresh once and retry the request.
-2. **`tests/pwa.test.ts`** (5 tests)
+2. **`tests/pwa.test.ts`** (6 tests)
    - Verifies Web App Manifest structure, icons, maskable icons, and standalone config.
-   - Verifies iOS/Android/Desktop platform install detection, Safari-on-iOS checks, and standalone mode detection.
-3. **`tests/a11y-smoke.mjs`** (Playwright + axe-core browser suite)
+   - Verifies iOS/Android/Desktop platform install detection, Safari-on-iOS checks, standalone mode detection, and Install App route visibility (`/` + app pages vs auth routes).
+3. **`tests/pwa-ui-visibility.mjs`** (Playwright E2E PWA & UI Visibility suite)
+   - Verifies manifest/icons/headers, Install App visibility on `/` before login and on `/dashboard`, `/discover`, `/exchanges`, `/messages`, `/community`, `/admin`, `/profile/[id]`, `/settings`, Install App absence on `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, Android `beforeinstallprompt` + installed badge, iOS Safari sheet, offline fallback, and `v1` -> `v2` SW update.
+4. **`tests/a11y-smoke.mjs`** (Playwright + axe-core browser suite)
    - Verifies route status, zero horizontal overflow, form label/keyboard focus order, guest/unverified/onboarding access gates, and zero blocking WCAG 2.0/2.1/2.2 A/AA axe violations across mobile, tablet, and desktop viewports.
 
 ---
@@ -82,7 +84,7 @@ npm test -w frontend
 
 Verified locally on `feature/ui-migration-pwa`:
 - Backend (`npm test -w backend`): **22 test files, 102 passed tests, 0 failures**.
-- Frontend (`npm test -w frontend`): **2 test files, 10 passed tests, 0 failures**.
+- Frontend (`npm test -w frontend`): **2 test files, 11 passed tests, 0 failures**.
 - Typecheck (`npm run typecheck`): **PASS** (0 errors across `shared`, `backend`, `frontend`).
 - Lint (`npm run lint`): **PASS** (0 errors across `shared`, `backend`, `frontend`).
 - Browser A11y & Route Smoke (`frontend/tests/a11y-smoke.mjs`): **PASS** (`A11Y_EXIT=0` across mobile, tablet, desktop).

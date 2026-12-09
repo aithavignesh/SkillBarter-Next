@@ -1,29 +1,43 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { usePwa } from "../../context/PwaContext";
-import { Download, RefreshCw, Share, PlusSquare, CheckCircle2, X, Repeat } from "lucide-react";
+import { isPwaInstallHiddenPath } from "../../lib/pwa";
+import { Download, RefreshCw, Share, PlusSquare, CheckCircle2, X, Repeat, Smartphone, Monitor } from "lucide-react";
 
 export function PwaInstallButton() {
-  const { canInstallNatively, isIos, isStandalone, isInstalled, triggerInstall } = usePwa();
+  const pathname = usePathname();
+  const { isStandalone, isInstalled, installState, triggerInstall } = usePwa();
 
-  if (isStandalone || isInstalled) return null;
-  if (!canInstallNatively && !isIos) return null;
+  if (isPwaInstallHiddenPath(pathname)) return null;
+
+  if (isStandalone || isInstalled || installState === "installed") {
+    return (
+      <span
+        data-testid="pwa-installed-badge"
+        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-[#162721] dark:text-emerald-200"
+      >
+        <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+        <span>Installed</span>
+      </span>
+    );
+  }
 
   return (
     <button
       type="button"
       onClick={() => void triggerInstall()}
-      aria-label="Install SkillBarter App"
-      className="inline-flex items-center gap-1.5 rounded-lg border border-[#d31d24]/30 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-[#b71920] transition-colors hover:bg-[#d31d24] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:border-[#ff858a]/30 dark:bg-[#2d1a1f] dark:text-[#ff858a] dark:hover:bg-[#d31d24] dark:hover:text-white"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d31d24]/35 bg-red-50 px-2 py-1.5 text-[11px] font-semibold text-[#b71920] transition-colors hover:bg-[#d31d24] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:border-[#ff858a]/35 dark:bg-[#2d1a1f] dark:text-[#ff858a] dark:hover:bg-[#d31d24] dark:hover:text-white sm:px-2.5 sm:text-xs"
     >
-      <Download aria-hidden="true" className="h-3.5 w-3.5" />
+      <Download aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span>Install App</span>
     </button>
   );
 }
 
 export function PwaInstallBanner() {
+  const pathname = usePathname();
   const {
     canInstallNatively,
     isIos,
@@ -35,7 +49,7 @@ export function PwaInstallBanner() {
     triggerInstall,
   } = usePwa();
 
-  if (isStandalone) return null;
+  if (isStandalone || isPwaInstallHiddenPath(pathname)) return null;
 
   if (installState === "installed" || isInstalled) {
     return (
@@ -240,6 +254,97 @@ export function PwaUpdateBanner() {
           Later
         </button>
       </div>
+    </div>
+  );
+}
+
+export function PwaInstallGuideSheet() {
+  const { installGuideOpen, setInstallGuideOpen, installPlatform } = usePwa();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!installGuideOpen) return;
+    closeButtonRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setInstallGuideOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [installGuideOpen, setInstallGuideOpen]);
+
+  if (!installGuideOpen) return null;
+
+  const isAndroid = installPlatform === "android";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="browser-install-heading"
+        className="w-full max-w-md rounded-t-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-[#2b3442] dark:bg-[#171c26] sm:rounded-3xl sm:p-7"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#d31d24] text-white">
+              {isAndroid ? <Smartphone aria-hidden="true" className="h-5 w-5" /> : <Monitor aria-hidden="true" className="h-5 w-5" />}
+            </span>
+            <div>
+              <h2 id="browser-install-heading" className="text-base font-bold text-[#17233b] dark:text-[#f2f5f8]">
+                Install SkillBarter App
+              </h2>
+              <p className="text-xs text-[#556277] dark:text-[#c3ccd7]">
+                {isAndroid
+                  ? "Install from Chrome on Android"
+                  : "Install from your desktop browser"}
+              </p>
+            </div>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={() => setInstallGuideOpen(false)}
+            aria-label="Close install instructions"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] dark:text-[#aab4c2] dark:hover:bg-[#202733]"
+          >
+            <X aria-hidden="true" className="h-5 w-5" />
+          </button>
+        </div>
+
+        <ol className="mt-5 space-y-3 text-xs text-[#17233b] dark:text-[#edf2f7]">
+          {isAndroid ? (
+            <>
+              <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2b3442] dark:bg-[#10141c]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d31d24] text-[11px] font-bold text-white">1</span>
+                <p className="pt-0.5 leading-5">Open Chrome&apos;s menu (three dots in the top-right corner).</p>
+              </li>
+              <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2b3442] dark:bg-[#10141c]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d31d24] text-[11px] font-bold text-white">2</span>
+                <p className="pt-0.5 leading-5">Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</p>
+              </li>
+            </>
+          ) : (
+            <>
+              <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2b3442] dark:bg-[#10141c]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d31d24] text-[11px] font-bold text-white">1</span>
+                <p className="pt-0.5 leading-5">In Chrome or Edge, click the <strong>Install SkillBarter</strong> icon on the right side of the address bar, or open the browser menu.</p>
+              </li>
+              <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2b3442] dark:bg-[#10141c]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d31d24] text-[11px] font-bold text-white">2</span>
+                <p className="pt-0.5 leading-5">In Safari on macOS, choose <strong>File &rarr; Add to Dock</strong>. When Chromium provides an instant prompt, clicking <strong>Install App</strong> opens it directly.</p>
+              </li>
+            </>
+          )}
+        </ol>
+
+        <button
+          type="button"
+          onClick={() => setInstallGuideOpen(false)}
+          className="mt-5 w-full rounded-xl bg-[#17233b] py-2.5 text-xs font-semibold text-white hover:bg-[#22314f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] dark:bg-[#d31d24]"
+        >
+          Got it
+        </button>
+      </section>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { RouteGuard } from "../components/auth/RouteGuard";
 import {
   PwaInstallBanner,
   PwaInstallButton,
+  PwaInstallGuideSheet,
   PwaIosSheet,
   PwaUpdateBanner,
 } from "../components/pwa/PwaComponents";
@@ -59,6 +60,7 @@ export default function RootLayout({
                 <Footer />
                 <MobileBottomNav />
                 <PwaIosSheet />
+                <PwaInstallGuideSheet />
                 <PwaUpdateBanner />
               </AuthProvider>
             </PwaProvider>

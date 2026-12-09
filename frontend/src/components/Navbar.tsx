@@ -172,7 +172,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
   };
 
   const navLinkClass = (active: boolean) =>
-    `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 ${
+    `flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 ${
       active
         ? "bg-red-50 text-[#b71920] dark:bg-[#2d1a1f] dark:text-[#ff858a]"
         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#c3ccd7] dark:hover:bg-[#202733] dark:hover:text-white"
@@ -184,13 +184,13 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
         <div className="flex items-center gap-6">
           <Link
             href={user ? "/dashboard" : "/"}
-            className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 sm:gap-2"
             aria-label="SkillBarter home"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d31d24] text-white shadow-sm">
-              <Repeat aria-hidden="true" className="h-5 w-5" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d31d24] text-white shadow-sm sm:h-9 sm:w-9">
+              <Repeat aria-hidden="true" className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
-            <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#f2f5f8]">
+            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#f2f5f8] sm:text-xl">
               SkillBarter
             </span>
           </Link>
@@ -215,9 +215,9 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
           </nav>
         </div>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {user && (
-            <form onSubmit={handleSearchSubmit} className="relative hidden xl:block">
+            <form onSubmit={handleSearchSubmit} className="relative hidden 2xl:block">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <label htmlFor="navbar-skill-search" className="sr-only">
                 Search skills or members
@@ -228,7 +228,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search skills..."
-                className="h-9 w-48 rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-500 focus:border-[#d31d24] focus:bg-white focus:outline-none dark:border-[#354050] dark:bg-[#1b222d] dark:text-[#edf2f7]"
+                className="h-9 w-44 rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-500 focus:border-[#d31d24] focus:bg-white focus:outline-none dark:border-[#354050] dark:bg-[#1b222d] dark:text-[#edf2f7]"
               />
             </form>
           )}
@@ -242,10 +242,11 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
             title={theme === "light" ? "Dark mode" : "Light mode"}
             className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#c3ccd7] dark:hover:bg-[#202733] dark:hover:text-white"
           >
-            {theme === "light" ? <Moon aria-hidden="true" className="h-4 w-4" /> : <Sun aria-hidden="true" className="h-4 w-4" />}
+            {theme === "light" ? <Moon aria-hidden="true" className="h-4 w-4 sm:h-4 sm:w-4" /> : <Sun aria-hidden="true" className="h-4 w-4 sm:h-4 sm:w-4" />}
           </button>
 
-          {user ? (
+          <div className="hidden items-center gap-2.5 lg:flex">
+            {user ? (
             <>
               {/* Notifications Dropdown */}
               <div ref={notificationsRef} className="relative">
@@ -393,43 +394,35 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
               </Link>
             </div>
           )}
-        </div>
+          </div>
 
-        {/* Mobile Controls */}
-        <div className="flex items-center gap-1.5 lg:hidden">
-          {installButton}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-            className="rounded-lg p-2 text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] dark:text-[#c3ccd7]"
-          >
-            {theme === "light" ? <Moon aria-hidden="true" className="h-5 w-5" /> : <Sun aria-hidden="true" className="h-5 w-5" />}
-          </button>
-          {user && (
-            <Link
-              href="/notifications"
-              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-              className="relative rounded-lg p-2 text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#c3ccd7]"
+          {/* Mobile Controls */}
+          <div className="flex items-center gap-1 lg:hidden">
+            {user && (
+              <Link
+                href="/notifications"
+                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                className="relative rounded-lg p-2 text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#c3ccd7]"
+              >
+                <Bell aria-hidden="true" className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="rounded-lg p-2 text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#edf2f7]"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="skillbarter-mobile-menu"
             >
-              <Bell aria-hidden="true" className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </span>
-              )}
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-            className="rounded-lg p-2 text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:text-[#edf2f7]"
-            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="skillbarter-mobile-menu"
-          >
-            {mobileMenuOpen ? <X aria-hidden="true" className="h-6 w-6" /> : <Menu aria-hidden="true" className="h-6 w-6" />}
-          </button>
+              {mobileMenuOpen ? <X aria-hidden="true" className="h-6 w-6" /> : <Menu aria-hidden="true" className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
       </div>
 

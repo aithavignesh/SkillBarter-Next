@@ -37,8 +37,8 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-140px)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-3xl border border-slate-200 bg-white p-8 sm:p-10 shadow-lg">
+    <div className="auth-page flex min-h-[calc(100vh-140px)] items-center justify-center px-4 py-12">
+      <div className="auth-card w-full max-w-md space-y-6 rounded-3xl border border-slate-200 bg-white p-8 sm:p-10 shadow-lg dark:border-[#2b3442] dark:bg-[#171c26]">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#d31d24] text-white shadow-md">
             <KeyRound className="h-6 w-6" />

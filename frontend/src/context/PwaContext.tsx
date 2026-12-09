@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { detectIsIos, detectIsStandalone } from "../lib/pwa";
+import { detectInstallPlatform, detectIsIos, detectIsStandalone } from "../lib/pwa";
 
 export interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -9,16 +9,32 @@ export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
 }
 
+declare global {
+  interface Window {
+    __sbDeferredInstallPrompt?: BeforeInstallPromptEvent | null;
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    window.__sbDeferredInstallPrompt = event as BeforeInstallPromptEvent;
+  });
+}
+
 export type InstallState = "idle" | "prompting" | "installed" | "dismissed";
 
 interface PwaContextValue {
   canInstallNatively: boolean;
   isIos: boolean;
+  installPlatform: "ios" | "android" | "desktop";
   isStandalone: boolean;
   isInstalled: boolean;
   installState: InstallState;
   iosModalOpen: boolean;
   setIosModalOpen: (open: boolean) => void;
+  installGuideOpen: boolean;
+  setInstallGuideOpen: (open: boolean) => void;
   bannerDismissed: boolean;
   dismissBanner: () => void;
   triggerInstall: () => Promise<void>;
@@ -35,10 +51,12 @@ const PwaContext = createContext<PwaContextValue | undefined>(undefined);
 export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIos, setIsIos] = useState(false);
+  const [installPlatform, setInstallPlatform] = useState<"ios" | "android" | "desktop">("desktop");
   const [isStandalone, setIsStandalone] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [installState, setInstallState] = useState<InstallState>("idle");
   const [iosModalOpen, setIosModalOpen] = useState(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [applyingUpdate, setApplyingUpdate] = useState(false);
@@ -50,7 +68,17 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setIsIos(detectIsIos(navigator.userAgent, navigator.maxTouchPoints, navigator.platform));
-    setIsStandalone(detectIsStandalone());
+    setInstallPlatform(detectInstallPlatform(navigator.userAgent, navigator.maxTouchPoints, navigator.platform));
+    const standalone = detectIsStandalone();
+    setIsStandalone(standalone);
+    if (standalone) {
+      setIsInstalled(true);
+      setInstallState("installed");
+    }
+
+    if (window.__sbDeferredInstallPrompt) {
+      setDeferredPrompt(window.__sbDeferredInstallPrompt);
+    }
 
     try {
       if (window.sessionStorage.getItem("skillbarter_pwa_banner_dismissed") === "1") {
@@ -63,21 +91,28 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     const mediaQuery = window.matchMedia?.("(display-mode: standalone)");
     const onDisplayModeChange = (event: MediaQueryListEvent) => {
       setIsStandalone(event.matches);
-      if (event.matches) setIsInstalled(true);
+      if (event.matches) {
+        setIsInstalled(true);
+        setInstallState("installed");
+      }
     };
     mediaQuery?.addEventListener?.("change", onDisplayModeChange);
 
     const onBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
-      setDeferredPrompt(event as BeforeInstallPromptEvent);
+      const promptEvent = event as BeforeInstallPromptEvent;
+      window.__sbDeferredInstallPrompt = promptEvent;
+      setDeferredPrompt(promptEvent);
       setInstallState((prev) => (prev === "installed" ? prev : "idle"));
     };
 
     const onAppInstalled = () => {
+      window.__sbDeferredInstallPrompt = null;
       setDeferredPrompt(null);
       setIsInstalled(true);
       setInstallState("installed");
       setIosModalOpen(false);
+      setInstallGuideOpen(false);
     };
 
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
@@ -172,12 +207,14 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const triggerInstall = useCallback(async () => {
     if (isStandalone || isInstalled) return;
 
-    if (deferredPrompt) {
+    const promptToUse = deferredPrompt ?? window.__sbDeferredInstallPrompt ?? null;
+    if (promptToUse) {
       setInstallState("prompting");
       try {
-        await deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
+        await promptToUse.prompt();
+        const choice = await promptToUse.userChoice;
         if (choice.outcome === "accepted") {
+          window.__sbDeferredInstallPrompt = null;
           setIsInstalled(true);
           setInstallState("installed");
           setDeferredPrompt(null);
@@ -192,7 +229,10 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
     if (isIos) {
       setIosModalOpen(true);
+      return;
     }
+
+    setInstallGuideOpen(true);
   }, [deferredPrompt, isInstalled, isIos, isStandalone]);
 
   const applyUpdate = useCallback(() => {
@@ -221,11 +261,14 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     () => ({
       canInstallNatively: Boolean(deferredPrompt),
       isIos,
+      installPlatform,
       isStandalone,
       isInstalled,
       installState,
       iosModalOpen,
       setIosModalOpen,
+      installGuideOpen,
+      setInstallGuideOpen,
       bannerDismissed,
       dismissBanner,
       triggerInstall,
@@ -239,10 +282,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     [
       deferredPrompt,
       isIos,
+      installPlatform,
       isStandalone,
       isInstalled,
       installState,
       iosModalOpen,
+      installGuideOpen,
       bannerDismissed,
       dismissBanner,
       triggerInstall,

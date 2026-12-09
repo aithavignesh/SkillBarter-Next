@@ -139,7 +139,8 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <main className="sb-page-shell">
+      <div className="sb-page-shell__inner space-y-8">
       {reviewsError && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <span>Reviews are temporarily unavailable. The profile is still available.</span>
@@ -352,6 +353,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </main>
   );
 }

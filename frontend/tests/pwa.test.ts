@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import manifest from "../src/app/manifest";
-import { detectIsIos } from "../src/lib/pwa";
+import { detectInstallPlatform, detectIsIos, isPwaInstallHiddenPath } from "../src/lib/pwa";
 
 const publicDir = path.resolve(process.cwd(), "public");
 
@@ -99,5 +99,49 @@ describe("PWA Platform Detection", () => {
         "Win32",
       ),
     ).toBe(false);
+
+    expect(
+      detectInstallPlatform(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+      ),
+    ).toBe("android");
+    expect(
+      detectInstallPlatform(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        0,
+        "Win32",
+      ),
+    ).toBe("desktop");
+  });
+
+  it("shows Install App on public homepage and app routes, and hides it on auth routes", () => {
+    for (const visiblePath of [
+      "/",
+      "/dashboard",
+      "/discover",
+      "/exchanges",
+      "/messages",
+      "/community",
+      "/admin",
+      "/profile",
+      "/profile/507f1f77bcf86cd799439011",
+      "/settings",
+      "/skills",
+      "/notifications",
+    ]) {
+      expect(isPwaInstallHiddenPath(visiblePath)).toBe(false);
+    }
+
+    for (const hiddenPath of [
+      "/login",
+      "/register",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+      "/verify-email",
+      "/reset-password?token=abc",
+    ]) {
+      expect(isPwaInstallHiddenPath(hiddenPath)).toBe(true);
+    }
   });
 });
