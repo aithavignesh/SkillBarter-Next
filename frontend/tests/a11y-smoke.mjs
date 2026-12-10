@@ -755,6 +755,9 @@ if (!guestHeading?.toLowerCase().includes("sign in")) {
   failures.push({ route: "/safety", viewport: "guest", type: "auth-gate", detail: guestHeading || "No gate heading" });
 }
 await guestPage.goto(baseUrl + "/screens/create-post", { waitUntil: "domcontentloaded" });
+if (new URL(guestPage.url()).pathname !== "/community") {
+  await guestPage.waitForURL((url) => url.pathname === "/community", { timeout: 10000, waitUntil: "commit" });
+}
 const signInDialog = guestPage.getByRole("dialog");
 await signInDialog.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
 const signInHeading = await signInDialog.getByRole("heading", { name: "Sign in to create a post" }).count();
@@ -807,6 +810,9 @@ if (!verificationGate?.toLowerCase().includes("verify your email")) {
   failures.push({ route: "/dashboard", viewport: "unverified-complete", type: "verification-gate", detail: verificationGate || "No gate heading" });
 }
 await unverifiedPage.goto(baseUrl + "/screens/create-post", { waitUntil: "domcontentloaded" });
+if (new URL(unverifiedPage.url()).pathname !== "/community") {
+  await unverifiedPage.waitForURL((url) => url.pathname === "/community", { timeout: 10000, waitUntil: "commit" });
+}
 const createPostVerificationDialog = unverifiedPage.getByRole("dialog");
 await createPostVerificationDialog.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
 const createPostVerificationHeading = await createPostVerificationDialog.getByRole("heading", { name: "Verify your email to create a post" }).count();

@@ -136,7 +136,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
     let registrationRef: ServiceWorkerRegistration | null = null;
+    let hadController = Boolean(navigator.serviceWorker.controller);
     const onControllerChange = () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
       if (reloadingRef.current) return;
       reloadingRef.current = true;
       window.location.reload();
