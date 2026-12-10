@@ -1,7 +1,14 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { detectInstallPlatform, detectIsIos, detectIsStandalone } from "../lib/pwa";
+import {
+  ANDROID_APK_DOWNLOAD_URL,
+  ANDROID_APK_FILENAME,
+  detectInstallPlatform,
+  detectIsIos,
+  detectIsStandalone,
+  triggerAndroidApkDownload,
+} from "../lib/pwa";
 
 export interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -207,6 +214,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const triggerInstall = useCallback(async () => {
     if (isStandalone || isInstalled) return;
 
+    if (installPlatform === "android") {
+      triggerAndroidApkDownload(ANDROID_APK_DOWNLOAD_URL, ANDROID_APK_FILENAME);
+      return;
+    }
+
     const promptToUse = deferredPrompt ?? window.__sbDeferredInstallPrompt ?? null;
     if (promptToUse) {
       setInstallState("prompting");
@@ -233,7 +245,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     }
 
     setInstallGuideOpen(true);
-  }, [deferredPrompt, isInstalled, isIos, isStandalone]);
+  }, [deferredPrompt, installPlatform, isInstalled, isIos, isStandalone]);
 
   const applyUpdate = useCallback(() => {
     setApplyingUpdate(true);

@@ -2,7 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import manifest from "../src/app/manifest";
-import { detectInstallPlatform, detectIsIos, isPwaInstallHiddenPath } from "../src/lib/pwa";
+import {
+  ANDROID_APK_DOWNLOAD_URL,
+  ANDROID_APK_FILENAME,
+  detectInstallPlatform,
+  detectIsIos,
+  isPwaInstallHiddenPath,
+  triggerAndroidApkDownload,
+} from "../src/lib/pwa";
 
 const publicDir = path.resolve(process.cwd(), "public");
 
@@ -142,6 +149,46 @@ describe("PWA Platform Detection", () => {
       "/reset-password?token=abc",
     ]) {
       expect(isPwaInstallHiddenPath(hiddenPath)).toBe(true);
+    }
+  });
+
+  it("configures direct GitHub Release Android APK download with SkillBarter-Android.apk filename", () => {
+    expect(ANDROID_APK_DOWNLOAD_URL).toBe(
+      "https://github.com/aithavignesh/SkillBarter-Next/releases/download/mobile-v1.0.0/application-3ae195db-aa51-4e36-8654-423972bed0eb.apk",
+    );
+    expect(ANDROID_APK_FILENAME).toBe("SkillBarter-Android.apk");
+
+    let clicked = false;
+    const fakeLink = {
+      href: "",
+      download: "",
+      rel: "",
+      style: { display: "" },
+      click() {
+        clicked = true;
+      },
+    };
+    const origWindow = globalThis.window;
+    const origDocument = globalThis.document;
+    try {
+      Object.defineProperty(globalThis, "window", { value: {}, configurable: true });
+      Object.defineProperty(globalThis, "document", {
+        value: {
+          createElement: () => fakeLink,
+          body: { appendChild: () => {}, removeChild: () => {} },
+        },
+        configurable: true,
+      });
+
+      const ok = triggerAndroidApkDownload();
+      expect(ok).toBe(true);
+      expect(clicked).toBe(true);
+      expect(fakeLink.href).toBe(ANDROID_APK_DOWNLOAD_URL);
+      expect(fakeLink.download).toBe("SkillBarter-Android.apk");
+      expect(fakeLink.rel).toBe("noopener noreferrer");
+    } finally {
+      Object.defineProperty(globalThis, "window", { value: origWindow, configurable: true });
+      Object.defineProperty(globalThis, "document", { value: origDocument, configurable: true });
     }
   });
 });
