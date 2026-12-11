@@ -9,7 +9,7 @@ import { ShieldCheck, Lock, AlertCircle, CheckCircle2, Smartphone, Download } fr
 
 export default function SettingsPage() {
   const { user, setUser } = useAuth();
-  const { canInstallNatively, isIos, isStandalone, isInstalled, triggerInstall, swRegistered } = usePwa();
+  const { isIos, isStandalone, isInstalled, triggerInstall, swRegistered } = usePwa();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -228,7 +228,7 @@ export default function SettingsPage() {
               Offline &amp; Update Engine: {swRegistered ? "Active" : "Browser-managed"}
             </p>
           </div>
-          {!isStandalone && !isInstalled && (canInstallNatively || isIos) && (
+          {!isStandalone && !isInstalled && (
             <button
               type="button"
               onClick={() => void triggerInstall()}

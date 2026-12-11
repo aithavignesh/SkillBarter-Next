@@ -1,3 +1,7 @@
+export const ANDROID_APK_DOWNLOAD_URL =
+  "https://github.com/aithavignesh/SkillBarter-Next/releases/download/mobile-v1.0.0/application-3ae195db-aa51-4e36-8654-423972bed0eb.apk";
+export const ANDROID_APK_FILENAME = "SkillBarter-Android.apk";
+
 export function detectIsIos(userAgent: string, maxTouchPoints = 0, platform = ""): boolean {
   const ua = userAgent.toLowerCase();
   const isClassicIos = /iphone|ipad|ipod/.test(ua);
@@ -37,4 +41,20 @@ export function isPwaInstallHiddenPath(pathname: string | null | undefined): boo
   return AUTH_PWA_HIDDEN_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
+}
+
+export function triggerAndroidApkDownload(
+  url: string = ANDROID_APK_DOWNLOAD_URL,
+  filename: string = ANDROID_APK_FILENAME,
+): boolean {
+  if (typeof document === "undefined" || typeof window === "undefined") return false;
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.rel = "noopener noreferrer";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  return true;
 }

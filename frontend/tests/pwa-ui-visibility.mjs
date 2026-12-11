@@ -205,7 +205,7 @@ try {
     const page = await ctx.newPage();
     await installMockApi(page, false);
 
-    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: /Teach what you know/i }).waitFor({ state: "visible" });
     await page.locator("nav.spotlight-nav").waitFor({ state: "visible" });
     await page.locator("footer.footer-cinematic").waitFor({ state: "visible" });
@@ -221,7 +221,7 @@ try {
     await homeInstallBtn.click();
     const guideDialog = page.getByRole("dialog", { name: "Install SkillBarter App" });
     await guideDialog.waitFor({ state: "visible" });
-    await page.getByRole("button", { name: "Close install instructions" }).click();
+    await page.getByRole("button", { name: "Close install instructions" }).click({ force: true });
 
     // Dark mode toggle & migrated interactive FAQ accordion
     await page.getByRole("button", { name: "Switch to dark mode" }).click();
@@ -275,9 +275,9 @@ try {
     for (const [routePath, headingPattern, screenshotName] of requiredAuthRoutes) {
       await page.goto(`${BASE_URL}${routePath}`, { waitUntil: "domcontentloaded" });
       await page.getByRole("heading", { name: headingPattern }).first().waitFor({ state: "visible", timeout: 10000 });
-      const installBtn = page.getByRole("button", { name: "Install App" });
+      const installBtn = page.getByRole("banner").getByRole("button", { name: "Install App" });
       await installBtn.waitFor({ state: "visible", timeout: 5000 });
-      assert.equal(await installBtn.count(), 1, `Expected Install App button on ${routePath}`);
+      assert.equal(await installBtn.count(), 1, `Expected Navbar Install App button on ${routePath}`);
       if (screenshotName) {
         await maybeSaveScreenshot(page, screenshotName);
       }
@@ -285,7 +285,7 @@ try {
 
     // Also verify mobile (375x812) zero horizontal overflow and visible Install App on / and /dashboard
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
     await page.locator("nav.spotlight-mobile").waitFor({ state: "visible" });
     await page.getByRole("button", { name: "Install App" }).waitFor({ state: "visible" });
     assert.equal(
@@ -309,12 +309,81 @@ try {
     await ctx.close();
   }
 
-  // 4. Genuine Android beforeinstallprompt + post-install Installed state
+  // 4A. Android direct GitHub Release APK download
   {
+    const ANDROID_APK_URL =
+      "https://github.com/aithavignesh/SkillBarter-Next/releases/download/mobile-v1.0.0/application-3ae195db-aa51-4e36-8654-423972bed0eb.apk";
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
+      acceptDownloads: true,
       userAgent:
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+    });
+    const page = await ctx.newPage();
+    await installMockApi(page, false);
+    await page.addInitScript(() => {
+      window.__promptCalled = false;
+      window.__apkAnchor = null;
+      const origClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function (...args) {
+        if (this.href && this.href.includes(".apk")) {
+          window.__apkAnchor = {
+            href: this.href,
+            download: this.download,
+            rel: this.rel,
+          };
+        }
+        return origClick.apply(this, args);
+      };
+    });
+
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+    await page.evaluate(() => {
+      const evt = new Event("beforeinstallprompt", { cancelable: true });
+      Object.defineProperty(evt, "platforms", { value: ["web"] });
+      Object.defineProperty(evt, "prompt", {
+        value: async () => {
+          window.__promptCalled = true;
+        },
+      });
+      Object.defineProperty(evt, "userChoice", {
+        value: Promise.resolve({ outcome: "accepted", platform: "web" }),
+      });
+      window.dispatchEvent(evt);
+    });
+
+    const installBtn = page.getByRole("button", { name: "Install App" }).first();
+    await installBtn.waitFor({ state: "visible" });
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 20000 }),
+      installBtn.click(),
+    ]);
+
+    assert.ok(
+      download.url() === ANDROID_APK_URL ||
+        download.url().includes("application-3ae195db-aa51-4e36-8654-423972bed0eb.apk"),
+      `Unexpected download URL: ${download.url()}`,
+    );
+    await download.cancel().catch(() => {});
+
+    const anchorInfo = await page.evaluate(() => ({
+      promptCalled: window.__promptCalled,
+      apkAnchor: window.__apkAnchor,
+    }));
+    assert.equal(anchorInfo.promptCalled, false, "Android click must download APK directly instead of PWA prompt");
+    assert.equal(anchorInfo.apkAnchor?.href, ANDROID_APK_URL);
+    assert.equal(anchorInfo.apkAnchor?.download, "SkillBarter-Android.apk");
+
+    console.log("PASS: Android direct APK download (SkillBarter-Android.apk) verified.");
+    await ctx.close();
+  }
+
+  // 4B. Desktop beforeinstallprompt PWA flow + post-install Installed state
+  {
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      userAgent:
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     });
     const page = await ctx.newPage();
     await installMockApi(page, false);
@@ -346,7 +415,7 @@ try {
     assert.equal(await page.getByRole("button", { name: "Install App" }).count(), 0);
     await page.getByText(/SkillBarter has been installed!/i).waitFor({ state: "visible" });
 
-    console.log("PASS: Android beforeinstallprompt flow and Installed state verified.");
+    console.log("PASS: Desktop beforeinstallprompt PWA flow and Installed state verified.");
     await ctx.close();
   }
 

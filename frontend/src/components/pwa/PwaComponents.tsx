@@ -3,7 +3,11 @@
 import React, { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { usePwa } from "../../context/PwaContext";
-import { isPwaInstallHiddenPath } from "../../lib/pwa";
+import {
+  ANDROID_APK_DOWNLOAD_URL,
+  ANDROID_APK_FILENAME,
+  isPwaInstallHiddenPath,
+} from "../../lib/pwa";
 import { Download, RefreshCw, Share, PlusSquare, CheckCircle2, X, Repeat, Smartphone, Monitor } from "lucide-react";
 
 export function PwaInstallButton() {
@@ -41,6 +45,7 @@ export function PwaInstallBanner() {
   const {
     canInstallNatively,
     isIos,
+    installPlatform,
     isStandalone,
     isInstalled,
     installState,
@@ -76,7 +81,8 @@ export function PwaInstallBanner() {
     );
   }
 
-  if (bannerDismissed || (!canInstallNatively && !isIos)) return null;
+  const isAndroid = installPlatform === "android";
+  if (bannerDismissed || (!canInstallNatively && !isIos && !isAndroid)) return null;
 
   return (
     <aside
@@ -93,7 +99,11 @@ export function PwaInstallBanner() {
               Install SkillBarter App
             </p>
             <p className="truncate text-[11px] text-[#556277] dark:text-[#c3ccd7]">
-              {isIos ? "Add to your iPhone Home Screen" : "Quick home-screen access"}
+              {isIos
+                ? "Add to your iPhone Home Screen"
+                : isAndroid
+                  ? "Download the Android APK"
+                  : "Quick home-screen access"}
             </p>
           </div>
         </div>
@@ -316,11 +326,21 @@ export function PwaInstallGuideSheet() {
             <>
               <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2b3442] dark:bg-[#10141c]">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d31d24] text-[11px] font-bold text-white">1</span>
-                <p className="pt-0.5 leading-5">Open Chrome&apos;s menu (three dots in the top-right corner).</p>
+                <p className="pt-0.5 leading-5">
+                  Download the Android installer directly:{" "}
+                  <a
+                    href={ANDROID_APK_DOWNLOAD_URL}
+                    download={ANDROID_APK_FILENAME}
+                    className="font-semibold text-[#b71920] underline dark:text-[#ff858a]"
+                  >
+                    {ANDROID_APK_FILENAME}
+                  </a>
+                  .
+                </p>
               </li>
               <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2b3442] dark:bg-[#10141c]">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d31d24] text-[11px] font-bold text-white">2</span>
-                <p className="pt-0.5 leading-5">Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</p>
+                <p className="pt-0.5 leading-5">Open the downloaded APK file to install SkillBarter on Android.</p>
               </li>
             </>
           ) : (
