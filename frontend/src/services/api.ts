@@ -515,7 +515,7 @@ class ApiClient {
     if (appUser.latitude == null || appUser.longitude == null) return [];
     const centerLat = Number(appUser.latitude);
     const centerLon = Number(appUser.longitude);
-    const { data, error } = await insforge.database.from('users').select('id,full_name,avatar_url,headline,latitude,longitude,address_display,location_visibility,exchange_radius_km,availability,trust_score,reliability_score,completed_exchanges_count,badges,is_active').eq('is_active', true).limit(100);
+    const { data, error } = await insforge.database.from('users').select('id,username,full_name,avatar_url,headline,latitude,longitude,address_display,location_visibility,exchange_radius_km,availability,trust_score,reliability_score,completed_exchanges_count,badges,premium,verified,is_active').eq('is_active', true).limit(100);
     if (error) throw new Error(error.message || 'Unable to load nearby users');
     const distance = (lat: number, lon: number) => {
       const toRad = (v: number) => v * Math.PI / 180;
@@ -529,7 +529,7 @@ class ApiClient {
       const dist = distance(Number(user.latitude), Number(user.longitude));
       if (dist > radiusKm) continue;
       const skills = await this.getUserSkills(Number(user.id));
-      results.push({ id: user.id, username: user.username, full_name: user.full_name, avatar_url: user.avatar_url, headline: user.headline, address_display: user.location_visibility === false ? null : user.address_display, distance_km: dist, distance_display: `${dist.toFixed(1)} km`, trust_score: user.trust_score, reliability_score: user.reliability_score, completed_exchanges_count: user.completed_exchanges_count, badges: user.badges ?? [], skills_offered: skills.filter((s: any) => s.skill_type === 'OFFERED').map((s: any) => s.skill_name), skills_needed: skills.filter((s: any) => s.skill_type === 'NEEDED').map((s: any) => s.skill_name), availability: user.availability });
+      results.push({ id: user.id, username: user.username, full_name: user.full_name, avatar_url: user.avatar_url, headline: user.headline, address_display: user.location_visibility === false ? null : user.address_display, distance_km: dist, distance_display: `${dist.toFixed(1)} km`, trust_score: user.trust_score, reliability_score: user.reliability_score, completed_exchanges_count: user.completed_exchanges_count, badges: user.badges ?? [], premium: user.premium, verified: user.verified, skills_detail: skills, skill_categories: Array.from(new Set(skills.map((skill: any) => skill.category))), skills_offered: skills.filter((s: any) => s.skill_type === 'OFFERED').map((s: any) => s.skill_name), skills_needed: skills.filter((s: any) => s.skill_type === 'NEEDED').map((s: any) => s.skill_name), availability: user.availability });
     }
     return results.sort((a, b) => a.distance_km - b.distance_km);
   }
