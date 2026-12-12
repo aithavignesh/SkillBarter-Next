@@ -7,6 +7,8 @@ import { ProposeExchangeModal } from '../components/exchange/ProposeExchangeModa
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { UserSummary } from '../types';
+import { CardSkeleton } from '../components/ui/Skeleton';
+import { EmptyState, ErrorState } from '../components/ui/FeedbackState';
 
 type DiscoverySkill = {
   id?: number;
@@ -64,7 +66,7 @@ const DiscoveryCard: React.FC<{
 }> = ({ member, isSaved, bookmarkedKeys, onSave, onBookmark, onPropose }) => {
   const offeredSkills = member.skills_detail.filter(skill => skill.skill_type === 'OFFERED');
   return (
-    <article className="border border-[#e1e4e8] bg-white p-4 transition hover:border-[#cbd1d9] hover:shadow-sm sm:p-5">
+    <article className="touch-manipulation border border-[#e1e4e8] bg-white p-4 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-[#cbd1d9] hover:shadow-[0_8px_22px_rgba(23,35,59,.075)] focus-within:border-[#d31d24]/35 motion-reduce:transform-none sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <Link to={`/profile/${member.id}`} className="flex min-w-0 flex-1 items-start gap-3">
           <img src={member.avatar_url || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80'} alt="" className="h-12 w-12 shrink-0 rounded-full border border-[#dfe3e8] object-cover" />
@@ -279,9 +281,9 @@ export const AdvancedDiscoverPage: React.FC = () => {
       </div>
 
       <div className="mt-3 space-y-3">
-        {collection === 'DISCOVER' && loading ? <div className="border border-[#e1e4e8] bg-white py-16 text-center text-sm text-slate-400">Finding peers and their skills…</div>
-          : collection === 'DISCOVER' && loadError ? <div role="alert" className="border border-[#e1e4e8] bg-white px-5 py-14 text-center"><h2 className="text-sm font-bold text-[#17233b]">We couldn’t load people right now</h2><p className="mt-1 text-xs text-slate-500">{loadError}</p><Button size="sm" className="mt-4" onClick={() => { setLoading(true); void loadMembers(); }} icon={<RefreshCw className="h-3.5 w-3.5" />}>Try again</Button></div>
-            : collection === 'BOOKMARKS' ? bookmarkedSkills.length === 0 ? <div className="border border-[#e1e4e8] bg-white px-5 py-14 text-center"><Bookmark className="mx-auto h-8 w-8 text-slate-300" /><h2 className="mt-3 text-sm font-bold text-[#17233b]">No bookmarked skills yet</h2><p className="mt-1 text-xs text-slate-500">Bookmark a skill from a discovery result and it’ll be waiting here.</p><button type="button" onClick={() => setCollection('DISCOVER')} className="mt-4 text-xs font-bold text-[#b8171d] hover:underline">Explore people</button></div>
+        {collection === 'DISCOVER' && loading ? <div className="grid gap-3 lg:grid-cols-2" aria-label="Loading discovery results">{[0, 1, 2, 3].map(key => <CardSkeleton key={key} rows={3} />)}</div>
+          : collection === 'DISCOVER' && loadError ? <ErrorState title="We couldn’t load people right now" description={loadError} action={<Button size="sm" onClick={() => { setLoading(true); void loadMembers(); }} icon={<RefreshCw className="h-3.5 w-3.5" />}>Try again</Button>} />
+            : collection === 'BOOKMARKS' ? bookmarkedSkills.length === 0 ? <EmptyState title="No bookmarked skills yet" description="Bookmark a skill from a discovery result and it’ll be waiting here." action={<Button size="sm" variant="outline" onClick={() => setCollection('DISCOVER')}>Explore people</Button>} />
               : bookmarkedSkills.map(skill => <article key={skill.key} className="flex flex-col gap-3 border border-[#e1e4e8] bg-white p-4 sm:flex-row sm:items-center"><img src={skill.avatar_url || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80'} alt="" className="h-10 w-10 rounded-full border border-[#dfe3e8] object-cover" /><div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#17233b]">{skill.skill_name}</p><p className="mt-0.5 text-[10px] text-slate-500">{skill.category || 'Other'} · {skill.experience_level || 'Level not specified'} · taught by {skill.user_name}</p></div><Link to={`/profile/${skill.user_id}`} className="text-xs font-bold text-[#b8171d] hover:underline">View profile</Link><button type="button" onClick={() => setBookmarkedSkills(current => current.filter(saved => saved.key !== skill.key))} className="border border-[#e1e4e8] px-3 py-2 text-xs font-bold text-slate-500 hover:border-[#d31d24] hover:text-[#b8171d]">Remove</button></article>)
               : profileList.length === 0 ? <div className="border border-[#e1e4e8] bg-white px-5 py-14 text-center"><Users className="mx-auto h-8 w-8 text-slate-300" /><h2 className="mt-3 text-sm font-bold text-[#17233b]">{collection === 'SAVED' ? 'No saved profiles yet' : 'No people match those filters'}</h2><p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-500">{collection === 'SAVED' ? 'Save a promising profile from Discover to keep it close.' : 'Try a broader category, level, availability or distance.'}</p>{collection === 'SAVED' ? <button type="button" onClick={() => setCollection('DISCOVER')} className="mt-4 text-xs font-bold text-[#b8171d] hover:underline">Discover people</button> : <button type="button" onClick={clearFilters} className="mt-4 text-xs font-bold text-[#b8171d] hover:underline">Clear filters</button>}</div>
                 : profileList.map(member => <DiscoveryCard key={member.id} member={member} isSaved={savedIds.has(Number(member.id))} bookmarkedKeys={bookmarkedKeys} onSave={toggleSavedProfile} onBookmark={toggleBookmarkedSkill} onPropose={openProposal} />)}

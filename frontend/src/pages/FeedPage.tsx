@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { TrustScoreRing } from '../components/ui/TrustScoreRing';
+import { CardSkeleton } from '../components/ui/Skeleton';
 import { ProposeExchangeModal } from '../components/exchange/ProposeExchangeModal';
 import { trackEvent } from '../services/analytics';
 import {
@@ -314,8 +315,8 @@ export const FeedPage: React.FC = () => {
 
           {/* Posts List */}
           {loading ? (
-            <div className="text-center py-12 text-slate-400 text-xs">
-              Loading peer-learning updates...
+            <div className="space-y-3" aria-label="Loading learning feed">
+              {[0, 1, 2].map((key) => <CardSkeleton key={key} rows={3} />)}
             </div>
           ) : posts.length === 0 ? (
             <Card className="p-8 text-center text-xs text-slate-500">
