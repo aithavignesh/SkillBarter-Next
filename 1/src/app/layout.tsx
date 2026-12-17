@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "../context/AuthContext";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
-import { MobileBottomNav } from "../components/MobileBottomNav";
+import { SiteChrome } from "../components/SiteChrome";
 
 export const metadata: Metadata = {
   title: "SkillBarter-Next | Peer-to-Peer Skill Exchange",
@@ -17,10 +15,7 @@ export default function RootLayout({
     <html lang="en" className="h-full bg-slate-50 text-slate-900 antialiased">
       <body className="flex min-h-full flex-col pb-16 font-sans md:pb-0">
         <AuthProvider>
-          <Navbar />
-          <div className="flex-1">{children}</div>
-          <Footer />
-          <MobileBottomNav />
+          <SiteChrome>{children}</SiteChrome>
         </AuthProvider>
       </body>
     </html>

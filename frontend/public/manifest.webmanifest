@@ -1,0 +1,18 @@
+{
+  "name": "SkillBarter",
+  "short_name": "SkillBarter",
+  "description": "Exchange skills, learn together, and build trusted community connections.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f5",
+  "theme_color": "#d31d24",
+  "icons": [
+    {
+      "src": "/skillbarter-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -20,6 +20,7 @@ export const ConnectionsPage: React.FC = () => {
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [nearby, setNearby] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedPartner, setSelectedPartner] = useState<NetworkPerson | null>(null);
   const [defaultPartnerSkill, setDefaultPartnerSkill] = useState('');
   const [defaultMySkill, setDefaultMySkill] = useState('');
@@ -37,6 +38,7 @@ export const ConnectionsPage: React.FC = () => {
     if (exchangeResult.status === 'fulfilled') setExchanges(exchangeResult.value);
     if (nearbyResult.status === 'fulfilled') setNearby(nearbyResult.value);
     if (matchResult.status === 'fulfilled') setSuggestions(matchResult.value);
+    setLoadError([exchangeResult, nearbyResult, matchResult].some(result => result.status === 'rejected'));
     setLoading(false);
   };
 
@@ -108,10 +110,19 @@ export const ConnectionsPage: React.FC = () => {
 
       {notice && <div className="mt-4 flex items-center justify-between border border-[#ead0d1] bg-[#fff6f6] px-4 py-3 text-xs font-semibold text-[#b8171d]"><span>{notice}</span><button onClick={() => setNotice('')} className="font-bold underline">Dismiss</button></div>}
 
+      {loadError && <div role="alert" className="mt-4 flex flex-col gap-3 border border-[#ead0d1] bg-[#fff6f6] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs leading-5 text-[#8f1a20]">Some learning network details couldn’t be loaded. Your available information is still shown below.</p><Button size="sm" variant="outline" onClick={() => void loadData()} loading={loading}>Try again</Button></div>}
+
       <div className="mt-5 border-b border-[#e1e4e8] bg-white px-2"><Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} variant="network" /></div>
 
       {loading ? (
-        <div className="border border-[#e1e4e8] bg-white py-20 text-center text-sm text-slate-400">Loading your learning network…</div>
+        <div className="space-y-2 border border-[#e1e4e8] bg-white p-4" role="status" aria-label="Loading your learning network">
+          {[0, 1, 2].map(item => <div key={item} aria-hidden="true" className="flex items-center gap-3 border-b border-[#edf0f2] py-3 last:border-0">
+            <span className="h-11 w-11 shrink-0 rounded-full bg-[#f1f3f5]" />
+            <span className="min-w-0 flex-1 space-y-2"><span className="block h-3 w-1/3 bg-[#f1f3f5]" /><span className="block h-2.5 w-2/3 bg-[#f1f3f5]" /></span>
+            <span className="hidden h-9 w-28 bg-[#f1f3f5] sm:block" />
+          </div>)}
+          <span className="sr-only">Loading your learning network…</span>
+        </div>
       ) : people.length === 0 ? (
         <Card className="border-[#e1e4e8] bg-white p-14 text-center">
           {activeTab === 'REQUESTS' ? <Clock className="mx-auto h-9 w-9 text-slate-300" /> : <Users className="mx-auto h-9 w-9 text-slate-300" />}

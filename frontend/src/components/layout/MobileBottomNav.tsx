@@ -19,13 +19,13 @@ export const MobileBottomNav: React.FC = () => {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 py-1.5 px-3 flex items-center justify-around shadow-lg">
+    <nav aria-label="Primary navigation" className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#e4e6e9] bg-white/95 px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 shadow-lg backdrop-blur-md md:hidden">
       {primaryItems.map((item) => {
         const Icon = item.icon;
-        const isActive = location.pathname === item.path;
-        return <Link key={item.path} to={item.path} className={`flex flex-1 flex-col items-center py-1 px-1 rounded-lg text-[10px] font-medium transition-colors relative ${isActive ? 'text-emerald-700 font-bold' : 'text-slate-500 hover:text-slate-800'}`}><div className="relative"><Icon className={`w-5 h-5 ${isActive ? 'text-emerald-600' : 'text-slate-500'}`} /></div><span className="mt-0.5">{item.label}</span></Link>;
+        const isActive = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+        return <Link key={item.path} to={item.path} aria-current={isActive ? 'page' : undefined} className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-lg px-1 py-1 text-[10px] font-medium transition-colors ${isActive ? 'font-bold text-[#d31d24]' : 'text-slate-500 hover:text-slate-800'}`}><Icon aria-hidden="true" className={`h-5 w-5 ${isActive ? 'text-[#d31d24]' : 'text-slate-500'}`} /><span className="mt-0.5">{item.label}</span></Link>;
       })}
       <ProductNavigationMobile />
-    </div>
+    </nav>
   );
 };

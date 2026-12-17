@@ -9,10 +9,12 @@ import { ProposeExchangeModal } from '../components/exchange/ProposeExchangeModa
 import { Modal } from '../components/ui/Modal';
 import { getMonetizationState } from '../services/monetization';
 import { MobilePhoneLinkCard } from '../components/MobilePhoneLinkCard';
+import { CardSkeleton } from '../components/ui/Skeleton';
+import { EmptyState, ErrorState } from '../components/ui/FeedbackState';
 import {
   BadgeCheck, Camera, CheckCircle2, Crown, Edit3, ExternalLink, GraduationCap,
   Loader2, MapPin, MessageSquare, Plus, Repeat, Rocket, Save, ShieldCheck,
-  Sparkles, Star, Trash2, UserPlus, Users, Briefcase, X, Upload, ImagePlus, Trash2 as RemovePhoto, Flag, ShieldOff
+  Sparkles, Star, Trash2, UserPlus, Users, Briefcase, X, Upload, ImagePlus, Trash2 as RemovePhoto, Flag, ShieldOff, RefreshCw
 } from 'lucide-react';
 
 export const LinkedInStyleProfilePage: React.FC = () => {
@@ -420,9 +422,9 @@ export const LinkedInStyleProfilePage: React.FC = () => {
     setEditError('');
   };
 
-  if (loading) return <div className="min-h-[70vh] flex items-center justify-center"><div className="flex items-center gap-2 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />Loading profile…</div></div>;
-  if (loadError) return <div className="min-h-[70vh] flex flex-col items-center justify-center gap-3 px-4 text-center"><p className="text-sm font-semibold text-[#17233b]">We couldn't load this profile.</p><button type="button" onClick={() => { void load(); }} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#d31d24] hover:text-[#b8171d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d31d24]">Try again <span aria-hidden="true">↻</span></button></div>;
-  if (!profile) return <div className="min-h-[70vh] flex flex-col items-center justify-center gap-2 px-4 text-center"><p className="text-sm font-semibold text-[#17233b]">This profile is unavailable.</p><p className="text-xs text-slate-500">The profile may have been removed or is not available yet.</p></div>;
+  if (loading) return <div className="mx-auto max-w-[1120px] px-4 py-5 sm:px-6 lg:px-8"><CardSkeleton rows={5} /><div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]"><CardSkeleton rows={4} /><CardSkeleton rows={3} /></div></div>;
+  if (loadError) return <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-8"><ErrorState title="We couldn't load this profile" description="The profile service may be temporarily unavailable." action={<Button size="sm" onClick={() => { void load(); }} icon={<RefreshCw className="h-3.5 w-3.5" />}>Try again</Button>} /></div>;
+  if (!profile) return <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-8"><EmptyState title="This profile is unavailable" description="The profile may have been removed or is not available yet." action={<Link to="/discover"><Button size="sm" variant="outline">Browse members</Button></Link>} /></div>;
 
   return <div className="min-h-screen bg-[#f3f2ef] pb-16">
     <div className="mx-auto max-w-[1120px] px-4 py-5 sm:px-6 lg:px-8">
