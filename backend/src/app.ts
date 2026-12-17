@@ -21,6 +21,7 @@ import { communityRouter } from "./modules/community/community.routes";
 import { safetyRouter } from "./modules/safety/safety.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
 import { analyticsRouter } from "./modules/analytics/analytics.routes";
+import { cmsAdminRouter, cmsPublicRouter } from "./modules/cms/cms.routes";
 
 export const app = express();
 
@@ -111,6 +112,8 @@ apiV1.use("/community", communityRouter);
 apiV1.use("/safety", safetyRouter);
 apiV1.use("/admin", adminRouter);
 apiV1.use("/analytics", analyticsRouter);
+apiV1.use("/admin/cms", cmsAdminRouter);
+apiV1.use("/content", cmsPublicRouter);
 
 app.use("/api/v1", apiV1);
 // Alias without v1 for convenience
