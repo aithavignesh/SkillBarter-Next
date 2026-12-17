@@ -31,6 +31,35 @@ import {
   ReportDto,
   PlatformStatsDto,
   AnalyticsSummaryDto,
+  CmsPageDto,
+  CmsRevisionDto,
+  CmsPageCreateInput,
+  CmsPageUpdateInput,
+  CmsPublishActionInput,
+  BlogCategoryDto,
+  BlogCategoryInput,
+  BlogPostDto,
+  BlogPostCreateInput,
+  BlogPostUpdateInput,
+  ServiceItemDto,
+  ServiceItemCreateInput,
+  ServiceItemUpdateInput,
+  CareerDto,
+  CareerCreateInput,
+  CareerUpdateInput,
+  JobApplicationDto,
+  ContactEnquiryDto,
+  ClientPartnerDto,
+  ClientPartnerCreateInput,
+  ClientPartnerUpdateInput,
+  TestimonialDto,
+  TestimonialSubmitInput,
+  TestimonialAdminUpdateInput,
+  FaqItemDto,
+  FaqCreateInput,
+  FaqUpdateInput,
+  MediaAssetDto,
+  CmsDashboardSummaryDto,
 } from "@skillbarter/shared";
 import type { MatchResultDto } from "../types/matches";
 
@@ -448,5 +477,261 @@ export const api = {
         body: JSON.stringify({ eventName, metadata }),
       }),
     summary: () => fetchApi<{ summary: AnalyticsSummaryDto }>("/analytics/summary"),
+  },
+
+  // Website CMS (Public + Role-Gated Admin)
+  cms: {
+    site: () =>
+      fetchApi<{
+        navPages: Array<{ slug: string; title: string; pageType: string; href: string }>;
+        contact: Record<string, string>;
+        stats: { totalUsers: number; totalExchanges: number; completedExchanges: number; totalSkills: number };
+      }>("/cms/site"),
+    page: (slug: string, preview = false) =>
+      fetchApi<{ page: CmsPageDto }>(`/cms/pages/${encodeURIComponent(slug)}${preview ? "?preview=true" : ""}`),
+    blog: {
+      list: (params: { search?: string; category?: string; tag?: string; featured?: boolean; page?: number; limit?: number } = {}) => {
+        const sp = new URLSearchParams();
+        if (params.search) sp.set("search", params.search);
+        if (params.category) sp.set("category", params.category);
+        if (params.tag) sp.set("tag", params.tag);
+        if (params.featured) sp.set("featured", "true");
+        if (params.page) sp.set("page", String(params.page));
+        if (params.limit) sp.set("limit", String(params.limit));
+        return fetchApi<
+          AdminPage<{ items: BlogPostDto[]; categories: BlogCategoryDto[] }> & {
+            items: { items: BlogPostDto[]; categories: BlogCategoryDto[] };
+          }
+        >(`/cms/blog?${sp.toString()}`, {}, true, true);
+      },
+      get: (slug: string, preview = false) =>
+        fetchApi<{ post: BlogPostDto; related: BlogPostDto[] }>(
+          `/cms/blog/${encodeURIComponent(slug)}${preview ? "?preview=true" : ""}`
+        ),
+    },
+    services: (category?: string, type?: string) => {
+      const sp = new URLSearchParams();
+      if (category) sp.set("category", category);
+      if (type) sp.set("type", type);
+      return fetchApi<{ items: ServiceItemDto[] }>(`/cms/services?${sp.toString()}`);
+    },
+    careers: {
+      list: (employmentType?: string, search?: string) => {
+        const sp = new URLSearchParams();
+        if (employmentType) sp.set("employmentType", employmentType);
+        if (search) sp.set("search", search);
+        return fetchApi<{ items: CareerDto[] }>(`/cms/careers?${sp.toString()}`);
+      },
+      get: (slug: string) => fetchApi<{ career: CareerDto }>(`/cms/careers/${encodeURIComponent(slug)}`),
+      apply: (slug: string, formData: FormData) =>
+        fetchApi<{ applicationId: string; status: string; confirmationEmailSent: boolean }>(
+          `/cms/careers/${encodeURIComponent(slug)}/apply`,
+          { method: "POST", body: formData },
+          false
+        ),
+    },
+    contact: (input: {
+      name: string;
+      email: string;
+      phone?: string;
+      subject: string;
+      category: string;
+      message: string;
+      websiteHoneypot?: string;
+    }) =>
+      fetchApi<{ enquiryId: string; status: string; notificationSent: boolean }>(
+        "/cms/contact",
+        { method: "POST", body: JSON.stringify(input) },
+        false
+      ),
+    clients: (type?: string, featured?: boolean) => {
+      const sp = new URLSearchParams();
+      if (type) sp.set("type", type);
+      if (featured) sp.set("featured", "true");
+      return fetchApi<{ items: ClientPartnerDto[] }>(`/cms/clients?${sp.toString()}`);
+    },
+    testimonials: {
+      list: (homepageOnly = false) =>
+        fetchApi<{ items: TestimonialDto[] }>(`/cms/testimonials${homepageOnly ? "?homepage=true" : ""}`),
+      submit: (input: TestimonialSubmitInput) =>
+        fetchApi<{ testimonial: TestimonialDto }>(
+          "/cms/testimonials",
+          { method: "POST", body: JSON.stringify(input) },
+          false
+        ),
+    },
+    faqs: (category?: string, search?: string, homepageOnly = false) => {
+      const sp = new URLSearchParams();
+      if (category) sp.set("category", category);
+      if (search) sp.set("search", search);
+      if (homepageOnly) sp.set("homepage", "true");
+      return fetchApi<{ items: FaqItemDto[] }>(`/cms/faqs?${sp.toString()}`);
+    },
+    admin: {
+      revalidate: async (paths: string[] = ["/"]) => {
+        if (typeof window === "undefined") return;
+        const token = localStorage.getItem("skillbarter_token");
+        await fetch("/api/cms/revalidate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ paths }),
+        }).catch(() => undefined);
+      },
+      dashboard: () => fetchApi<{ summary: CmsDashboardSummaryDto }>("/cms/admin/dashboard"),
+      auditLogs: (page = 1, targetType?: string) => {
+        const sp = new URLSearchParams({ page: String(page) });
+        if (targetType && targetType !== "all") sp.set("targetType", targetType);
+        return fetchApi<AdminPage<Array<Record<string, string>>>>(`/cms/admin/audit-logs?${sp.toString()}`, {}, true, true);
+      },
+      // Pages
+      listPages: (page = 1, status?: string, search?: string) => {
+        const sp = new URLSearchParams({ page: String(page), limit: "30" });
+        if (status && status !== "all") sp.set("status", status);
+        if (search) sp.set("search", search);
+        return fetchApi<AdminPage<CmsPageDto[]>>(`/cms/admin/pages?${sp.toString()}`, {}, true, true);
+      },
+      getPage: (id: string) => fetchApi<{ page: CmsPageDto; revisions: CmsRevisionDto[] }>(`/cms/admin/pages/${id}`),
+      createPage: (input: CmsPageCreateInput) =>
+        fetchApi<{ page: CmsPageDto }>("/cms/admin/pages", { method: "POST", body: JSON.stringify(input) }),
+      updatePage: (id: string, input: CmsPageUpdateInput) =>
+        fetchApi<{ page: CmsPageDto }>(`/cms/admin/pages/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      publishPage: (id: string, input: CmsPublishActionInput) =>
+        fetchApi<{ page: CmsPageDto }>(`/cms/admin/pages/${id}/publish`, { method: "POST", body: JSON.stringify(input) }),
+      duplicatePage: (id: string) =>
+        fetchApi<{ page: CmsPageDto }>(`/cms/admin/pages/${id}/duplicate`, { method: "POST" }),
+      restoreRevision: (pageId: string, revisionId: string) =>
+        fetchApi<{ page: CmsPageDto }>(`/cms/admin/pages/${pageId}/restore-revision/${revisionId}`, { method: "POST" }),
+      deletePage: (id: string) => fetchApi<{ message: string }>(`/cms/admin/pages/${id}`, { method: "DELETE" }),
+      // Media
+      listMedia: (params: { kind?: string; category?: string; search?: string; page?: number } = {}) => {
+        const sp = new URLSearchParams({ page: String(params.page || 1), limit: "24" });
+        if (params.kind && params.kind !== "all") sp.set("kind", params.kind);
+        if (params.category && params.category !== "all") sp.set("category", params.category);
+        if (params.search) sp.set("search", params.search);
+        return fetchApi<AdminPage<MediaAssetDto[]>>(`/cms/admin/media?${sp.toString()}`, {}, true, true);
+      },
+      uploadMedia: (formData: FormData) =>
+        fetchApi<{ asset: MediaAssetDto }>("/cms/admin/media/upload", { method: "POST", body: formData }),
+      replaceMedia: (id: string, formData: FormData) =>
+        fetchApi<{ asset: MediaAssetDto }>(`/cms/admin/media/${id}/replace`, { method: "PUT", body: formData }),
+      updateMediaMeta: (id: string, input: { altText?: string; caption?: string; category?: string }) =>
+        fetchApi<{ asset: MediaAssetDto }>(`/cms/admin/media/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      deleteMedia: (id: string) => fetchApi<{ message: string }>(`/cms/admin/media/${id}`, { method: "DELETE" }),
+      // Blog
+      listBlogCategories: () => fetchApi<{ items: BlogCategoryDto[] }>("/cms/admin/blog/categories"),
+      createBlogCategory: (input: BlogCategoryInput) =>
+        fetchApi<{ category: BlogCategoryDto }>("/cms/admin/blog/categories", { method: "POST", body: JSON.stringify(input) }),
+      deleteBlogCategory: (id: string) =>
+        fetchApi<{ message: string }>(`/cms/admin/blog/categories/${id}`, { method: "DELETE" }),
+      listBlogPosts: (page = 1, status?: string, search?: string) => {
+        const sp = new URLSearchParams({ page: String(page) });
+        if (status && status !== "all") sp.set("status", status);
+        if (search) sp.set("search", search);
+        return fetchApi<AdminPage<BlogPostDto[]>>(`/cms/admin/blog/posts?${sp.toString()}`, {}, true, true);
+      },
+      createBlogPost: (input: BlogPostCreateInput) =>
+        fetchApi<{ post: BlogPostDto }>("/cms/admin/blog/posts", { method: "POST", body: JSON.stringify(input) }),
+      updateBlogPost: (id: string, input: BlogPostUpdateInput) =>
+        fetchApi<{ post: BlogPostDto }>(`/cms/admin/blog/posts/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      publishBlogPost: (id: string, input: CmsPublishActionInput) =>
+        fetchApi<{ post: BlogPostDto }>(`/cms/admin/blog/posts/${id}/publish`, { method: "POST", body: JSON.stringify(input) }),
+      deleteBlogPost: (id: string) => fetchApi<{ message: string }>(`/cms/admin/blog/posts/${id}`, { method: "DELETE" }),
+      // Services
+      listServices: () => fetchApi<{ items: ServiceItemDto[] }>("/cms/admin/services"),
+      createService: (input: ServiceItemCreateInput) =>
+        fetchApi<{ service: ServiceItemDto }>("/cms/admin/services", { method: "POST", body: JSON.stringify(input) }),
+      updateService: (id: string, input: ServiceItemUpdateInput) =>
+        fetchApi<{ service: ServiceItemDto }>(`/cms/admin/services/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      publishService: (id: string, action: "publish" | "unpublish" | "archive") =>
+        fetchApi<{ service: ServiceItemDto }>(`/cms/admin/services/${id}/publish`, { method: "POST", body: JSON.stringify({ action }) }),
+      deleteService: (id: string) => fetchApi<{ message: string }>(`/cms/admin/services/${id}`, { method: "DELETE" }),
+      // Careers & Applications
+      listCareers: () => fetchApi<{ items: CareerDto[] }>("/cms/admin/careers"),
+      createCareer: (input: CareerCreateInput) =>
+        fetchApi<{ career: CareerDto }>("/cms/admin/careers", { method: "POST", body: JSON.stringify(input) }),
+      updateCareer: (id: string, input: CareerUpdateInput) =>
+        fetchApi<{ career: CareerDto }>(`/cms/admin/careers/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      publishCareer: (id: string, action: "publish" | "close" | "unpublish" | "archive") =>
+        fetchApi<{ career: CareerDto }>(`/cms/admin/careers/${id}/publish`, { method: "POST", body: JSON.stringify({ action }) }),
+      deleteCareer: (id: string) => fetchApi<{ message: string }>(`/cms/admin/careers/${id}`, { method: "DELETE" }),
+      listApplications: (page = 1, careerId?: string, status?: string, search?: string) => {
+        const sp = new URLSearchParams({ page: String(page) });
+        if (careerId && careerId !== "all") sp.set("careerId", careerId);
+        if (status && status !== "all") sp.set("status", status);
+        if (search) sp.set("search", search);
+        return fetchApi<AdminPage<JobApplicationDto[]>>(`/cms/admin/careers/applications?${sp.toString()}`, {}, true, true);
+      },
+      updateApplication: (
+        id: string,
+        input: { status?: string; note?: string; notifyApplicant?: boolean; notificationMessage?: string }
+      ) =>
+        fetchApi<{ application: JobApplicationDto; notificationSent: boolean }>(`/cms/admin/careers/applications/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        }),
+      downloadResumeBlob: async (applicationId: string, filename: string) => {
+        const token = typeof window !== "undefined" ? localStorage.getItem("skillbarter_token") : null;
+        const res = await fetch(`${API_BASE_URL}/cms/admin/careers/applications/${applicationId}/resume`, {
+          credentials: "include",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok) throw new Error("Failed to download resume");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename || "resume.pdf";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+      },
+      // Contact Enquiries
+      listEnquiries: (page = 1, status?: string, category?: string, search?: string) => {
+        const sp = new URLSearchParams({ page: String(page) });
+        if (status && status !== "all") sp.set("status", status);
+        if (category && category !== "all") sp.set("category", category);
+        if (search) sp.set("search", search);
+        return fetchApi<AdminPage<ContactEnquiryDto[]>>(`/cms/admin/enquiries?${sp.toString()}`, {}, true, true);
+      },
+      updateEnquiry: (
+        id: string,
+        input: { status?: string; assignedTo?: string | null; note?: string; replyMessage?: string }
+      ) =>
+        fetchApi<{ enquiry: ContactEnquiryDto; replyEmailSent: boolean }>(`/cms/admin/enquiries/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        }),
+      // Clients & Partners
+      listClients: () => fetchApi<{ items: ClientPartnerDto[] }>("/cms/admin/clients"),
+      createClient: (input: ClientPartnerCreateInput) =>
+        fetchApi<{ client: ClientPartnerDto }>("/cms/admin/clients", { method: "POST", body: JSON.stringify(input) }),
+      updateClient: (id: string, input: ClientPartnerUpdateInput) =>
+        fetchApi<{ client: ClientPartnerDto }>(`/cms/admin/clients/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      publishClient: (id: string, action: "publish" | "unpublish" | "archive") =>
+        fetchApi<{ client: ClientPartnerDto }>(`/cms/admin/clients/${id}/publish`, { method: "POST", body: JSON.stringify({ action }) }),
+      deleteClient: (id: string) => fetchApi<{ message: string }>(`/cms/admin/clients/${id}`, { method: "DELETE" }),
+      // Testimonials
+      listTestimonials: (status?: string) =>
+        fetchApi<{ items: TestimonialDto[] }>(`/cms/admin/testimonials${status && status !== "all" ? `?status=${status}` : ""}`),
+      updateTestimonial: (id: string, input: TestimonialAdminUpdateInput) =>
+        fetchApi<{ testimonial: TestimonialDto }>(`/cms/admin/testimonials/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        }),
+      deleteTestimonial: (id: string) => fetchApi<{ message: string }>(`/cms/admin/testimonials/${id}`, { method: "DELETE" }),
+      // FAQs
+      listFaqs: () => fetchApi<{ items: FaqItemDto[] }>("/cms/admin/faqs"),
+      createFaq: (input: FaqCreateInput) =>
+        fetchApi<{ faq: FaqItemDto }>("/cms/admin/faqs", { method: "POST", body: JSON.stringify(input) }),
+      updateFaq: (id: string, input: FaqUpdateInput) =>
+        fetchApi<{ faq: FaqItemDto }>(`/cms/admin/faqs/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      publishFaq: (id: string, action: "publish" | "unpublish" | "archive") =>
+        fetchApi<{ faq: FaqItemDto }>(`/cms/admin/faqs/${id}/publish`, { method: "POST", body: JSON.stringify({ action }) }),
+      deleteFaq: (id: string) => fetchApi<{ message: string }>(`/cms/admin/faqs/${id}`, { method: "DELETE" }),
+    },
   },
 };

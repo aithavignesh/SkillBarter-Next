@@ -5,9 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useState, useEffect, useRef } from "react";
+import { isCmsAdminRole, type NotificationDto } from "@skillbarter/shared";
 import { api } from "../services/api";
 import { ProductNavigation } from "./ProductNavigation";
-import type { NotificationDto } from "@skillbarter/shared";
 import {
   Repeat,
   Compass,
@@ -157,10 +157,15 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
         ...(["admin", "owner"].includes(user.role)
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
           : []),
+        ...(isCmsAdminRole(user.role)
+          ? [{ href: "/admin/cms", label: "CMS", icon: BookOpen }]
+          : []),
       ]
     : [
-        { href: "/about", label: "How It Works", icon: BookOpen },
-        { href: "/discover", label: "Browse Skills", icon: Compass },
+        { href: "/about", label: "About", icon: BookOpen },
+        { href: "/services", label: "Services", icon: Compass },
+        { href: "/blog", label: "Blog", icon: BookOpen },
+        { href: "/contact", label: "Contact", icon: MessageSquare },
       ];
 
   const isActive = (href: string) => {
