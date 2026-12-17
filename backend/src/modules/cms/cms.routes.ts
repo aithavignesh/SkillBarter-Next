@@ -9,8 +9,19 @@ import {
   requireCmsPermission,
 } from "../../middleware/auth";
 import { AppError } from "../../middleware/errorHandler";
+import { cmsPublicReadLimiter } from "./cms.public-rate-limit";
 
 export const cmsRouter = Router();
+
+// The global API limiter intentionally skips public CMS GETs to avoid false
+// throttling when Next.js SSR/prefetch traffic shares a small set of egress IPs.
+// Apply a separate, generous read ceiling to those public routes instead.
+cmsRouter.use((req, res, next) => {
+  if (req.method === "GET" && !req.path.startsWith("/admin/")) {
+    return cmsPublicReadLimiter(req, res, next);
+  }
+  next();
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
