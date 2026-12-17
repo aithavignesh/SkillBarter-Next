@@ -42,7 +42,7 @@ export class CmsController {
         CmsContent.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit),
         CmsContent.countDocuments(filter),
       ]);
-      sendSuccess(res, { items: docs.map(toDto), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+      sendSuccess(res, docs.map(toDto), { page, limit, total, totalPages: Math.ceil(total / limit) });
     } catch (error) { next(error); }
   }
 
