@@ -46,6 +46,15 @@ const API_BASE_URL =
 type AdminPaginationMeta = { page: number; limit: number; total: number; totalPages: number };
 type AdminPage<T> = { items: T; meta: AdminPaginationMeta };
 
+
+export type CmsContentType = "page" | "service" | "blog" | "career" | "client" | "testimonial" | "faq" | "legal";
+export type CmsContentStatus = "draft" | "published" | "archived";
+export type CmsContentItem = {
+  id: string; type: CmsContentType; slug: string; title: string; excerpt: string;
+  body: string; data: Record<string, unknown>; status: CmsContentStatus;
+  publishedAt: string | null; createdAt?: string; updatedAt?: string;
+};
+
 class ApiError extends Error {
   code: string;
   details?: unknown;
@@ -438,6 +447,22 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ secretKey, email, password, displayName }),
       }),
+  },
+
+  // CMS content management
+  cms: {
+    list: (type?: CmsContentType, status?: CmsContentStatus, search?: string) => {
+      const params = new URLSearchParams();
+      if (type) params.set("type", type);
+      if (status) params.set("status", status);
+      if (search) params.set("search", search);
+      return fetchApi<{ items: CmsContentItem[]; meta: AdminPaginationMeta }>(`/admin/cms?${params.toString()}`, {}, true, true);
+    },
+    create: (input: Omit<CmsContentItem, "id" | "publishedAt" | "createdAt" | "updatedAt">) =>
+      fetchApi<{ item: CmsContentItem }>("/admin/cms", { method: "POST", body: JSON.stringify(input) }),
+    update: (id: string, input: Partial<Omit<CmsContentItem, "id" | "publishedAt" | "createdAt" | "updatedAt">>) =>
+      fetchApi<{ item: CmsContentItem }>(`/admin/cms/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+    remove: (id: string) => fetchApi<{ deleted: boolean; id: string }>(`/admin/cms/${id}`, { method: "DELETE" }),
   },
 
   // Analytics
