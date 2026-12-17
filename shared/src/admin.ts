@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const adminUpdateUserSchema = z.object({
-  role: z.enum(["user", "admin"]).optional(),
+  role: z.enum(["user", "content_admin", "publisher", "hr_admin", "support_admin", "admin"]).optional(),
   isSuspended: z.boolean().optional(),
   suspensionReason: z.string().max(500).optional(),
 });

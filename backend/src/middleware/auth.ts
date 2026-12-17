@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { CmsPermission, hasCmsPermission, isCmsAdminRole } from "@skillbarter/shared";
 import { verifyAccessToken, TokenPayload } from "../utils/security";
 import { User, IUser } from "../models/User";
 import { RefreshSession } from "../models/RefreshSession";
@@ -115,6 +116,24 @@ export function requireRole(role: "admin" | "user") {
     if (!req.user) return next(new AppError("Authentication required", 401, "UNAUTHORIZED"));
     if (role === "admin" && req.user.role !== "admin" && req.user.role !== "owner") {
       return next(new AppError("Administrative privileges required", 403, "FORBIDDEN"));
+    }
+    next();
+  };
+}
+
+export function requireAnyCmsRole(req: Request, _res: Response, next: NextFunction): void {
+  if (!req.user) return next(new AppError("Authentication required", 401, "UNAUTHORIZED"));
+  if (!isCmsAdminRole(req.user.role)) {
+    return next(new AppError("CMS administrative privileges required", 403, "FORBIDDEN"));
+  }
+  next();
+}
+
+export function requireCmsPermission(permission: CmsPermission) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    if (!req.user) return next(new AppError("Authentication required", 401, "UNAUTHORIZED"));
+    if (!hasCmsPermission(req.user.role, permission)) {
+      return next(new AppError(`Insufficient permissions (${permission})`, 403, "FORBIDDEN"));
     }
     next();
   };

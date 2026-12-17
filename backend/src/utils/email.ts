@@ -7,7 +7,7 @@ type EmailPayload = {
   text: string;
 };
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
       "&": "&amp;",
@@ -24,7 +24,7 @@ export function isEmailConfigured(): boolean {
   return Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
 }
 
-async function sendEmail(payload: EmailPayload): Promise<boolean> {
+export async function sendEmail(payload: EmailPayload): Promise<boolean> {
   if (env.EMAIL_DISABLED === "true" && env.NODE_ENV !== "production") return false;
 
   if (!isEmailConfigured()) {
