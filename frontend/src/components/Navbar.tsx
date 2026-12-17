@@ -156,10 +156,9 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
         { href: "/community", label: "Community", icon: Users },
         ...(["admin", "owner"].includes(user.role)
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
-          : []),
-        ...(isCmsAdminRole(user.role)
-          ? [{ href: "/admin/cms", label: "CMS", icon: BookOpen }]
-          : []),
+          : isCmsAdminRole(user.role)
+            ? [{ href: "/admin/cms", label: "CMS", icon: BookOpen }]
+            : []),
       ]
     : [
         { href: "/about", label: "About", icon: BookOpen },
@@ -177,7 +176,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
   };
 
   const navLinkClass = (active: boolean) =>
-    `flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 ${
+    `flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 xl:px-2.5 ${
       active
         ? "bg-red-50 text-[#b71920] dark:bg-[#2d1a1f] dark:text-[#ff858a]"
         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#c3ccd7] dark:hover:bg-[#202733] dark:hover:text-white"
@@ -366,6 +365,15 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
                           className="flex items-center gap-2 rounded-lg px-3 py-2 font-medium text-[#b71920] hover:bg-red-50 dark:text-[#ff858a] dark:hover:bg-[#2b2022]"
                         >
                           <ShieldCheck aria-hidden="true" className="h-4 w-4" /> Admin Console
+                        </Link>
+                      )}
+                      {isCmsAdminRole(user.role) && (
+                        <Link
+                          href="/admin/cms"
+                          onClick={() => setShowProfileMenu(false)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 font-medium text-[#b71920] hover:bg-red-50 dark:text-[#ff858a] dark:hover:bg-[#2b2022]"
+                        >
+                          <BookOpen aria-hidden="true" className="h-4 w-4" /> Website CMS
                         </Link>
                       )}
                       <button
