@@ -14,9 +14,11 @@ const BG_CLASSES: Record<CmsSection["backgroundStyle"], string> = {
 export function CmsBlockRenderer({
   section,
   liveStats,
+  sectionId,
 }: {
   section: CmsSection;
   liveStats?: { totalUsers: number; totalExchanges: number; completedExchanges: number; totalSkills: number };
+  sectionId?: string;
 }) {
   if (!section.visible) return null;
 
@@ -24,7 +26,7 @@ export function CmsBlockRenderer({
   const bgClass = BG_CLASSES[section.backgroundStyle || "light"];
 
   return (
-    <section className={`border-b border-slate-200/80 py-14 dark:border-[#2b3442] ${bgClass}`}>
+    <section id={sectionId || section.id} className={`border-b border-slate-200/80 py-14 dark:border-[#2b3442] ${bgClass}`}>
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         {section.type === "hero" ? (
           <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">

@@ -340,7 +340,7 @@ export function HomeLandingClient({
 
     if (section.type === "faq") {
       return (
-        <section key={section.id} className="border-b border-[#dedfdd] bg-[#f7f7f5] py-14 dark:border-[#2b3442] dark:bg-[#10141c]">
+        <section key={section.id} id="faq" className="border-b border-[#dedfdd] bg-[#f7f7f5] py-14 dark:border-[#2b3442] dark:bg-[#10141c]">
           <div className="mx-auto max-w-4xl px-5 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -379,11 +379,25 @@ export function HomeLandingClient({
       );
     }
 
-    return <CmsBlockRenderer key={section.id} section={section} liveStats={stats} />;
+    const spotlightMap: Record<string, string> = {
+      "home-how-it-works": "how-it-works",
+      "home-services": "explore",
+      "home-why-us": "why-skillbarter",
+      "home-faq": "faq",
+    };
+
+    return (
+      <CmsBlockRenderer
+        key={section.id}
+        section={section}
+        liveStats={stats}
+        sectionId={spotlightMap[section.id] || section.id}
+      />
+    );
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7f5] text-[#17233b] dark:bg-[#10141c] dark:text-[#f2f5f8]">
+    <div className="landing-page min-h-screen bg-[#f7f7f5] text-[#17233b] dark:bg-[#10141c] dark:text-[#f2f5f8]">
       {isPreview && activePage && (activePage.hasPendingDraft || activePage.status !== "PUBLISHED") && (
         <div role="status" className="bg-amber-100 px-4 py-2 text-center text-xs font-bold text-amber-900">
           CMS Preview Mode — Viewing staged homepage draft before publication.
