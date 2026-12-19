@@ -130,7 +130,7 @@ export class CmsContentService {
     if (!page) {
       throw new AppError("Page not found", 404, "PAGE_NOT_FOUND");
     }
-    return mapPageDto(page);
+    return mapPageDto(page, { preferDraftSnapshot: canPreview });
   }
 
   async listAllPublicSlugs() {
@@ -168,7 +168,7 @@ export class CmsContentService {
     ]);
 
     return {
-      items: docs.map(mapPageDto),
+      items: docs.map((doc) => mapPageDto(doc, { preferDraftSnapshot: true })),
       meta: { page: pageNum, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
@@ -183,7 +183,7 @@ export class CmsContentService {
       .limit(20)
       .lean();
     return {
-      page: mapPageDto(page),
+      page: mapPageDto(page, { preferDraftSnapshot: true }),
       revisions: revisions.map(mapRevisionDto),
     };
   }
@@ -241,25 +241,55 @@ export class CmsContentService {
       page.slug = input.slug;
     }
 
-    if (input.title !== undefined) page.title = input.title;
-    if (input.pageType !== undefined) page.pageType = input.pageType;
-    if (input.summary !== undefined) page.summary = input.summary;
-    if (input.seo !== undefined) page.seo = { ...page.seo, ...input.seo };
-    if (input.sections !== undefined) page.sections = sanitizeSections(input.sections);
-    if (input.showInNav !== undefined) page.showInNav = input.showInNav;
-    if (input.navOrder !== undefined) page.navOrder = input.navOrder;
-    if (input.effectiveDate !== undefined) page.effectiveDate = input.effectiveDate;
-    if (input.legalReviewNote !== undefined) page.legalReviewNote = input.legalReviewNote;
+    const isStagedDraft = Boolean(input.saveAsDraft && page.status === "PUBLISHED");
+
+    if (isStagedDraft) {
+      const prevDraft = page.draftSnapshot || {};
+      page.draftSnapshot = {
+        title: input.title !== undefined ? input.title : prevDraft.title ?? page.title,
+        summary: input.summary !== undefined ? input.summary : prevDraft.summary ?? page.summary,
+        seo: input.seo !== undefined ? { ...(prevDraft.seo ?? page.seo), ...input.seo } : prevDraft.seo ?? page.seo,
+        sections:
+          input.sections !== undefined
+            ? sanitizeSections(input.sections)
+            : prevDraft.sections ?? page.sections,
+        showInNav: input.showInNav !== undefined ? input.showInNav : prevDraft.showInNav ?? page.showInNav,
+        navOrder: input.navOrder !== undefined ? input.navOrder : prevDraft.navOrder ?? page.navOrder,
+        effectiveDate:
+          input.effectiveDate !== undefined
+            ? input.effectiveDate
+            : prevDraft.effectiveDate ?? page.effectiveDate,
+        legalReviewNote:
+          input.legalReviewNote !== undefined
+            ? input.legalReviewNote
+            : prevDraft.legalReviewNote ?? page.legalReviewNote,
+        updatedAt: new Date(),
+      };
+      page.markModified("draftSnapshot");
+    } else {
+      if (input.title !== undefined) page.title = input.title;
+      if (input.pageType !== undefined) page.pageType = input.pageType;
+      if (input.summary !== undefined) page.summary = input.summary;
+      if (input.seo !== undefined) page.seo = { ...page.seo, ...input.seo };
+      if (input.sections !== undefined) page.sections = sanitizeSections(input.sections);
+      if (input.showInNav !== undefined) page.showInNav = input.showInNav;
+      if (input.navOrder !== undefined) page.navOrder = input.navOrder;
+      if (input.effectiveDate !== undefined) page.effectiveDate = input.effectiveDate;
+      if (input.legalReviewNote !== undefined) page.legalReviewNote = input.legalReviewNote;
+      page.draftSnapshot = null;
+    }
     page.updatedBy = new mongoose.Types.ObjectId(actor.id);
 
     await page.save();
 
+    const resultingDto = mapPageDto(page, { preferDraftSnapshot: isStagedDraft });
+
     await createCmsRevision({
       entityType: "page",
       entityId: page._id,
-      status: page.status,
-      summary: "Updated page content/settings",
-      snapshot: mapPageDto(page) as unknown as Record<string, unknown>,
+      status: isStagedDraft ? "DRAFT" : page.status,
+      summary: isStagedDraft ? "Saved draft changes (live version unchanged)" : "Updated page content/settings",
+      snapshot: resultingDto as unknown as Record<string, unknown>,
       editorId: actor.id,
       editorName: actor.displayName,
     });
@@ -268,18 +298,18 @@ export class CmsContentService {
       actorId: actor.id,
       actorName: actor.displayName,
       actorRole: actor.role,
-      action: "CMS_PAGE_UPDATED",
+      action: isStagedDraft ? "CMS_PAGE_DRAFT_SAVED" : "CMS_PAGE_UPDATED",
       targetType: "page",
       targetId: page._id.toString(),
-      summary: `Updated page "${page.title}"`,
+      summary: isStagedDraft ? `Saved staged draft for "${page.title}"` : `Updated page "${page.title}"`,
       ipAddress: ip,
     });
 
-    if (page.status === "PUBLISHED") {
+    if (page.status === "PUBLISHED" && !isStagedDraft) {
       void triggerNextRevalidation(["/", `/${page.slug}`]);
     }
 
-    return mapPageDto(page);
+    return resultingDto;
   }
 
   async adminPublishPage(
@@ -301,12 +331,36 @@ export class CmsContentService {
 
     switch (input.action) {
       case "publish":
+        if (page.draftSnapshot && page.draftSnapshot.updatedAt) {
+          const d = page.draftSnapshot;
+          if (d.title !== undefined) page.title = d.title;
+          if (d.summary !== undefined) page.summary = d.summary;
+          if (d.seo !== undefined) page.seo = d.seo;
+          if (d.sections !== undefined) page.sections = sanitizeSections(d.sections);
+          if (d.showInNav !== undefined) page.showInNav = d.showInNav;
+          if (d.navOrder !== undefined) page.navOrder = d.navOrder;
+          if (d.effectiveDate !== undefined) page.effectiveDate = d.effectiveDate;
+          if (d.legalReviewNote !== undefined) page.legalReviewNote = d.legalReviewNote;
+          page.draftSnapshot = null;
+        }
         page.status = "PUBLISHED";
         page.publishedAt = new Date();
         page.scheduledFor = undefined;
         page.publishedBy = new mongoose.Types.ObjectId(actor.id);
         break;
       case "unpublish":
+        if (page.draftSnapshot && page.draftSnapshot.updatedAt) {
+          const d = page.draftSnapshot;
+          if (d.title !== undefined) page.title = d.title;
+          if (d.summary !== undefined) page.summary = d.summary;
+          if (d.seo !== undefined) page.seo = d.seo;
+          if (d.sections !== undefined) page.sections = sanitizeSections(d.sections);
+          if (d.showInNav !== undefined) page.showInNav = d.showInNav;
+          if (d.navOrder !== undefined) page.navOrder = d.navOrder;
+          if (d.effectiveDate !== undefined) page.effectiveDate = d.effectiveDate;
+          if (d.legalReviewNote !== undefined) page.legalReviewNote = d.legalReviewNote;
+          page.draftSnapshot = null;
+        }
         page.status = "DRAFT";
         page.scheduledFor = undefined;
         break;
@@ -415,6 +469,7 @@ export class CmsContentService {
     if (snap.summary !== undefined) page.summary = snap.summary;
     if (snap.seo) page.seo = snap.seo;
     if (Array.isArray(snap.sections)) page.sections = sanitizeSections(snap.sections);
+    page.draftSnapshot = null;
     page.updatedBy = new mongoose.Types.ObjectId(actor.id);
     await page.save();
 

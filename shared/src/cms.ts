@@ -226,7 +226,9 @@ export const cmsPageCreateSchema = z.object({
 });
 export type CmsPageCreateInput = z.infer<typeof cmsPageCreateSchema>;
 
-export const cmsPageUpdateSchema = cmsPageCreateSchema.partial();
+export const cmsPageUpdateSchema = cmsPageCreateSchema.partial().extend({
+  saveAsDraft: z.boolean().optional(),
+});
 export type CmsPageUpdateInput = z.infer<typeof cmsPageUpdateSchema>;
 
 export const cmsPublishActionSchema = z.object({
@@ -443,6 +445,7 @@ export interface CmsPageDto {
   navOrder: number;
   seo: CmsSeo;
   sections: CmsSection[];
+  hasPendingDraft?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -357,4 +357,53 @@ describe("CMS Backend Integration, RBAC & Workflows", () => {
     expect(approveTesti.status).toBe(200);
     expect((await request(app).get("/api/v1/cms/testimonials")).body.data.items).toHaveLength(1);
   });
+
+  it("supports non-destructive draft editing, preview, and publication on the live homepage", async () => {
+    const contentAdmin = await createAndSignInRole("content_admin", "home-content@example.com");
+    const publisher = await createAndSignInRole("publisher", "home-publisher@example.com");
+
+    const pagesRes = await request(app)
+      .get("/api/v1/cms/admin/pages")
+      .set("Authorization", `Bearer ${contentAdmin.token}`);
+    expect(pagesRes.status).toBe(200);
+    const homePage = (pagesRes.body.data as Array<{ id: string; slug: string; sections: Array<{ id: string; title: string }> }>).find(
+      (p) => p.slug === "home"
+    )!;
+    const firstSection = homePage.sections[0]!;
+    const originalHeading = firstSection.title;
+
+    // Save draft change without altering live published homepage
+    const draftRes = await request(app)
+      .patch(`/api/v1/cms/admin/pages/${homePage.id}`)
+      .set("Authorization", `Bearer ${contentAdmin.token}`)
+      .send({
+        saveAsDraft: true,
+        sections: [{ ...firstSection, title: "Draft Homepage Headline" }, ...homePage.sections.slice(1)],
+      });
+    expect(draftRes.status).toBe(200);
+    expect(draftRes.body.data.page.hasPendingDraft).toBe(true);
+
+    // Public sees original heading; authorized preview sees draft heading
+    const liveBefore = await request(app).get("/api/v1/cms/pages/home");
+    expect(liveBefore.status).toBe(200);
+    expect(liveBefore.body.data.page.sections[0].title).toBe(originalHeading);
+
+    const previewRes = await request(app)
+      .get("/api/v1/cms/pages/home?preview=true")
+      .set("Authorization", `Bearer ${contentAdmin.token}`);
+    expect(previewRes.status).toBe(200);
+    expect(previewRes.body.data.page.sections[0].title).toBe("Draft Homepage Headline");
+
+    // Publisher publishes -> live homepage shows new heading
+    const pubRes = await request(app)
+      .post(`/api/v1/cms/admin/pages/${homePage.id}/publish`)
+      .set("Authorization", `Bearer ${publisher.token}`)
+      .send({ action: "publish" });
+    expect(pubRes.status).toBe(200);
+    expect(pubRes.body.data.page.hasPendingDraft).toBe(false);
+
+    const liveAfter = await request(app).get("/api/v1/cms/pages/home");
+    expect(liveAfter.status).toBe(200);
+    expect(liveAfter.body.data.page.sections[0].title).toBe("Draft Homepage Headline");
+  });
 });

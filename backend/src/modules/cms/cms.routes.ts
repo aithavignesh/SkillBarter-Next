@@ -17,7 +17,7 @@ export const cmsRouter = Router();
 // throttling when Next.js SSR/prefetch traffic shares a small set of egress IPs.
 // Apply a separate, generous read ceiling to those public routes instead.
 cmsRouter.use((req, res, next) => {
-  if (req.method === "GET" && !req.path.startsWith("/admin/")) {
+  if (req.method === "GET" && !/^\/admin(?:\/|$)/.test(req.path)) {
     return cmsPublicReadLimiter(req, res, next);
   }
   next();

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
   fetchCmsBlogListServer,
@@ -35,14 +36,16 @@ export default async function HomePage() {
   ]);
 
   return (
-    <HomeLandingClient
-      page={page}
-      stats={site?.stats ?? { totalUsers: 0, totalExchanges: 0, completedExchanges: 0, totalSkills: 0 }}
-      services={services}
-      clients={clients}
-      testimonials={testimonials}
-      blogPosts={blogData?.items ?? []}
-      faqs={faqs}
-    />
+    <Suspense fallback={<main className="min-h-[70vh] bg-[#f7f7f5] p-12 text-center text-sm text-slate-500">Loading SkillBarter...</main>}>
+      <HomeLandingClient
+        page={page}
+        stats={site?.stats ?? { totalUsers: 0, totalExchanges: 0, completedExchanges: 0, totalSkills: 0 }}
+        services={services}
+        clients={clients}
+        testimonials={testimonials}
+        blogPosts={blogData?.items ?? []}
+        faqs={faqs}
+      />
+    </Suspense>
   );
 }

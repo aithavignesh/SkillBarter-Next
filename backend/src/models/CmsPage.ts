@@ -1,6 +1,18 @@
 import mongoose, { Schema, Document } from "mongoose";
 import type { CmsPageType, CmsPublicationStatus, CmsSection, CmsSeo } from "@skillbarter/shared";
 
+export interface ICmsPageDraftSnapshot {
+  title?: string;
+  summary?: string;
+  effectiveDate?: string;
+  legalReviewNote?: string;
+  showInNav?: boolean;
+  navOrder?: number;
+  seo?: CmsSeo;
+  sections?: CmsSection[];
+  updatedAt?: Date;
+}
+
 export interface ICmsPage extends Document {
   slug: string;
   title: string;
@@ -15,6 +27,7 @@ export interface ICmsPage extends Document {
   navOrder: number;
   seo: CmsSeo;
   sections: CmsSection[];
+  draftSnapshot?: ICmsPageDraftSnapshot | null;
   createdBy?: mongoose.Types.ObjectId;
   updatedBy?: mongoose.Types.ObjectId;
   publishedBy?: mongoose.Types.ObjectId;
@@ -97,6 +110,29 @@ const cmsPageSchema = new Schema<ICmsPage>(
       noIndex: { type: Boolean, default: false },
     },
     sections: { type: [cmsSectionSchema], default: [] },
+    draftSnapshot: {
+      type: new Schema(
+        {
+          title: { type: String, trim: true },
+          summary: { type: String, trim: true },
+          effectiveDate: { type: String },
+          legalReviewNote: { type: String },
+          showInNav: { type: Boolean },
+          navOrder: { type: Number },
+          seo: {
+            title: { type: String, default: "" },
+            description: { type: String, default: "" },
+            canonicalUrl: { type: String, default: "" },
+            ogImage: { type: String, default: "" },
+            noIndex: { type: Boolean, default: false },
+          },
+          sections: { type: [cmsSectionSchema], default: undefined },
+          updatedAt: { type: Date },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
     publishedBy: { type: Schema.Types.ObjectId, ref: "User" },

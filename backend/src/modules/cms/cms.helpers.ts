@@ -130,28 +130,37 @@ export async function createCmsRevision(input: {
   });
 }
 
-export function mapPageDto(doc: ICmsPage): CmsPageDto {
+export function mapPageDto(
+  doc: ICmsPage,
+  options: { preferDraftSnapshot?: boolean } = {}
+): CmsPageDto {
+  const hasPendingDraft = Boolean(doc.draftSnapshot && doc.draftSnapshot.updatedAt);
+  const draft = options.preferDraftSnapshot && hasPendingDraft ? doc.draftSnapshot : null;
+  const activeSeo = draft?.seo ?? doc.seo;
+  const activeSections = draft?.sections ?? doc.sections ?? [];
+
   return {
     id: doc._id.toString(),
     slug: doc.slug,
-    title: doc.title,
+    title: draft?.title ?? doc.title,
     pageType: doc.pageType,
-    summary: doc.summary || "",
+    summary: draft?.summary ?? doc.summary ?? "",
     status: doc.status,
     scheduledFor: doc.scheduledFor ? doc.scheduledFor.toISOString() : undefined,
     publishedAt: doc.publishedAt ? doc.publishedAt.toISOString() : undefined,
-    effectiveDate: doc.effectiveDate || "",
-    legalReviewNote: doc.legalReviewNote || "",
-    showInNav: Boolean(doc.showInNav),
-    navOrder: doc.navOrder ?? 50,
+    effectiveDate: draft?.effectiveDate ?? doc.effectiveDate ?? "",
+    legalReviewNote: draft?.legalReviewNote ?? doc.legalReviewNote ?? "",
+    showInNav: Boolean(draft?.showInNav ?? doc.showInNav),
+    navOrder: draft?.navOrder ?? doc.navOrder ?? 50,
+    hasPendingDraft,
     seo: {
-      title: doc.seo?.title || "",
-      description: doc.seo?.description || "",
-      canonicalUrl: doc.seo?.canonicalUrl || "",
-      ogImage: doc.seo?.ogImage || "",
-      noIndex: Boolean(doc.seo?.noIndex),
+      title: activeSeo?.title || "",
+      description: activeSeo?.description || "",
+      canonicalUrl: activeSeo?.canonicalUrl || "",
+      ogImage: activeSeo?.ogImage || "",
+      noIndex: Boolean(activeSeo?.noIndex),
     },
-    sections: [...(doc.sections || [])]
+    sections: [...activeSections]
       .map((section) => ({
         id: section.id,
         type: section.type,

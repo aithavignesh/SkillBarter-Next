@@ -145,6 +145,59 @@ try {
   await memCtx.close();
   await anonCtx.close();
 
+  // 7. Homepage non-destructive Save Draft -> Preview -> Publish -> Live Refresh verification
+  const ownerCreds = await signInRoleUser("e2e-owner@cms.local");
+  const homeAdminCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const homeAdminPage = await homeAdminCtx.newPage();
+  await homeAdminPage.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" });
+  await homeAdminPage.evaluate((token) => localStorage.setItem("skillbarter_token", token), ownerCreds.accessToken);
+  await homeAdminPage.goto(`${BASE_URL}/admin/cms`, { waitUntil: "domcontentloaded" });
+  await homeAdminPage.getByRole("button", { name: "Pages & Legal" }).click();
+  await homeAdminPage.getByRole("button", { name: /Teach what you know.*PUBLISHED/i }).click();
+  await homeAdminPage.getByLabel("Page Title").waitFor({ state: "visible", timeout: 10000 });
+  const headingInput = homeAdminPage.getByLabel("Heading").first();
+  await headingInput.fill("Dynamic Skill Exchange Headline");
+  await homeAdminPage.getByRole("button", { name: "Save Draft" }).click();
+  await homeAdminPage.getByText(/Draft changes saved/i).waitFor({ state: "visible", timeout: 10000 });
+
+  // Live homepage must still display the original heading until published
+  const liveBeforeCtx = await browser.newContext();
+  const liveBeforePage = await liveBeforeCtx.newPage();
+  await liveBeforePage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  assert.equal(await liveBeforePage.getByText("Dynamic Skill Exchange Headline").count(), 0, "Staged homepage draft must not leak before Publish");
+
+  // Authorized admin preview displays draft heading + banner
+  await homeAdminPage.goto(`${BASE_URL}/?preview=true`, { waitUntil: "domcontentloaded" });
+  await homeAdminPage.getByText("CMS Preview Mode").waitFor({ state: "visible", timeout: 10000 });
+  await homeAdminPage.getByRole("heading", { name: "Dynamic Skill Exchange Headline" }).waitFor({ state: "visible", timeout: 10000 });
+
+  // Publish -> live homepage displays updated heading across reloads
+  await homeAdminPage.goto(`${BASE_URL}/admin/cms`, { waitUntil: "domcontentloaded" });
+  await homeAdminPage.getByRole("button", { name: "Pages & Legal" }).click();
+  await homeAdminPage.getByRole("button", { name: /Teach what you know.*PUBLISHED/i }).click();
+  await homeAdminPage.getByRole("button", { name: "Publish", exact: true }).click();
+  await homeAdminPage.getByText("Page status updated to PUBLISHED.").waitFor({ state: "visible", timeout: 10000 });
+
+  await liveBeforePage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  await liveBeforePage.getByRole("heading", { name: "Dynamic Skill Exchange Headline" }).waitFor({ state: "visible", timeout: 10000 });
+  await liveBeforePage.reload({ waitUntil: "domcontentloaded" });
+  await liveBeforePage.getByRole("heading", { name: "Dynamic Skill Exchange Headline" }).waitFor({ state: "visible", timeout: 10000 });
+
+  // Edit & publish a second time back to original heading
+  await homeAdminPage.goto(`${BASE_URL}/admin/cms`, { waitUntil: "domcontentloaded" });
+  await homeAdminPage.getByRole("button", { name: "Pages & Legal" }).click();
+  await homeAdminPage.getByRole("button", { name: /Teach what you know.*PUBLISHED/i }).click();
+  await homeAdminPage.getByLabel("Page Title").waitFor({ state: "visible", timeout: 10000 });
+  await homeAdminPage.getByLabel("Heading").first().fill("Teach what you know.\nLearn what you need.");
+  await homeAdminPage.getByRole("button", { name: "Publish", exact: true }).click();
+  await homeAdminPage.getByText("Page status updated to PUBLISHED.").waitFor({ state: "visible", timeout: 10000 });
+
+  await liveBeforePage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  await liveBeforePage.getByRole("heading", { name: /Teach what you know/i }).waitFor({ state: "visible", timeout: 10000 });
+
+  await liveBeforeCtx.close();
+  await homeAdminCtx.close();
+
   console.log("PASS: Full end-to-end CMS browser workflows & RBAC verification passed.");
 } finally {
   await browser.close();

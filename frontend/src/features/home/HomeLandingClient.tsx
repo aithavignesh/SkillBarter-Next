@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type {
   BlogPostDto,
   ClientPartnerDto,
@@ -12,6 +13,7 @@ import type {
   TestimonialDto,
 } from "@skillbarter/shared";
 import { useAuth } from "../../context/AuthContext";
+import { api } from "../../services/api";
 import { SpotlightNavigation } from "../../components/SpotlightNavigation";
 import { CmsBlockRenderer } from "../../components/cms/CmsBlockRenderer";
 import {
@@ -76,9 +78,31 @@ export function HomeLandingClient({
   faqs,
 }: HomeLandingProps) {
   const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const isPreview = searchParams.get("preview") === "true";
+  const [activePage, setActivePage] = useState<CmsPageDto | null>(page);
   const [openFaq, setOpenFaq] = useState<string | null>(null);
 
-  const visibleSections: CmsSection[] = (page?.sections || [])
+  useEffect(() => {
+    setActivePage(page);
+  }, [page]);
+
+  useEffect(() => {
+    let active = true;
+    if (isPreview || !page) {
+      api.cms
+        .page("home", isPreview)
+        .then((res) => {
+          if (active && res.page) setActivePage(res.page);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      active = false;
+    };
+  }, [isPreview, page]);
+
+  const visibleSections: CmsSection[] = (activePage?.sections || [])
     .filter((s) => s.visible !== false)
     .sort((a, b) => a.order - b.order);
 
@@ -360,6 +384,11 @@ export function HomeLandingClient({
 
   return (
     <div className="min-h-screen bg-[#f7f7f5] text-[#17233b] dark:bg-[#10141c] dark:text-[#f2f5f8]">
+      {isPreview && activePage && (activePage.hasPendingDraft || activePage.status !== "PUBLISHED") && (
+        <div role="status" className="bg-amber-100 px-4 py-2 text-center text-xs font-bold text-amber-900">
+          CMS Preview Mode — Viewing staged homepage draft before publication.
+        </div>
+      )}
       {visibleSections.length > 0 ? visibleSections.map(renderSection) : renderSection(heroSection)}
       <SpotlightNavigation />
     </div>
