@@ -28,3 +28,23 @@ services:
         sync: false
       - key: TWOFACTOR_API_KEY
         sync: false
+      - key: AWS_S3_BUCKET
+        sync: false
+      - key: AWS_S3_REGION
+        sync: false
+      - key: AWS_S3_ENDPOINT
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: MEDIA_PUBLIC_BASE_URL
+        sync: false
+      - key: CMS_REVALIDATE_URL
+        sync: false
+      - key: CMS_REVALIDATE_SECRET
+        sync: false
+      - key: CONTACT_NOTIFICATION_EMAIL
+        sync: false
+      - key: CAREERS_NOTIFICATION_EMAIL
+        sync: false

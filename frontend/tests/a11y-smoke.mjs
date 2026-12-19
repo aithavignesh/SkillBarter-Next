@@ -3,7 +3,8 @@ import AxeBuilder from "@axe-core/playwright";
 
 const baseUrl = (process.env.BASE_URL || "http://127.0.0.1:3000").replace(/\/+$/, "");
 const routes = [
-  "/", "/about", "/offline", "/login", "/register", "/signup", "/forgot-password",
+  "/", "/about", "/services", "/blog", "/careers", "/contact", "/clients", "/testimonials", "/faq",
+  "/privacy-policy", "/terms-of-service", "/offline", "/login", "/register", "/signup", "/forgot-password",
   "/reset-password?token=invalid", "/verify-email", "/onboarding", "/dashboard",
   "/discover", "/matches", "/matches/507f1f77bcf86cd799439033", "/exchanges", "/exchanges?view=incoming", "/exchanges?view=sent", "/exchanges?status=ACTIVE", "/exchanges?status=COMPLETED", "/exchanges/507f1f77bcf86cd799439011", "/exchanges/507f1f77bcf86cd799439013", "/exchanges/active-exchange",
   "/exchanges/exchange-history", "/exchanges/exchange-rating", "/exchanges/schedule", "/exchanges/calendar",
@@ -11,7 +12,7 @@ const routes = [
   "/profile", "/profile/edit", "/profile/507f1f77bcf86cd799439011", "/profile/edit-profile",
   "/profile/public-profile", "/profile/skills", "/profile/add-skill", "/skills", "/community", "/community/posts/507f1f77bcf86cd799439029",
   "/connections", "/feed", "/monetization", "/settings", "/safety", "/trust",
-  "/admin", "/feedback", "/invite", "/support/faq", "/support/support",
+  "/admin", "/admin/cms", "/feedback", "/invite", "/support/faq", "/support/support",
   "/screens",
   "/screens/dashboard",
   "/screens/edit-profile",
@@ -316,6 +317,31 @@ async function installAuthenticatedApi(page) {
           pendingReports: 0
         }
       }));
+      return;
+    }
+    if (path.endsWith("/cms/admin/dashboard")) {
+      await route.fulfill(success({
+        summary: {
+          totalPages: 11,
+          publishedPages: 11,
+          draftPages: 0,
+          scheduledPages: 0,
+          archivedPages: 0,
+          totalBlogPosts: 2,
+          publishedBlogPosts: 2,
+          activeJobs: 0,
+          totalApplications: 0,
+          pendingEnquiries: 0,
+          pendingTestimonials: 0,
+          totalMediaAssets: 0,
+          recentlyUpdated: [],
+          recentActivity: []
+        }
+      }));
+      return;
+    }
+    if (path.endsWith("/cms/admin/audit-logs") || path.startsWith("/api/v1/cms/admin/")) {
+      await route.fulfill(success([], { page: 1, limit: 20, total: 0, totalPages: 0 }));
       return;
     }
     if (

@@ -18,6 +18,17 @@ const envBaseSchema = z.object({
   EMAIL_FROM: z.string().min(1).optional(),
   // Explicitly allow non-email staging deployments without weakening production token/cookie behavior.
   EMAIL_DISABLED: z.enum(["true", "false"]).default("false"),
+  MEDIA_STORAGE_DIR: z.string().optional(),
+  MEDIA_PUBLIC_BASE_URL: z.string().url().optional(),
+  AWS_S3_BUCKET: z.string().optional(),
+  AWS_S3_REGION: z.string().optional(),
+  AWS_S3_ENDPOINT: z.string().url().optional(),
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  CMS_REVALIDATE_SECRET: z.string().optional(),
+  CMS_REVALIDATE_URL: z.string().url().optional(),
+  CONTACT_NOTIFICATION_EMAIL: z.string().email().optional(),
+  CAREERS_NOTIFICATION_EMAIL: z.string().email().optional(),
 });
 
 export const envSchema = envBaseSchema.superRefine((value, context) => {

@@ -1,6 +1,7 @@
 import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import type { UserRole } from "@skillbarter/shared";
 import { env } from "../config/env";
 
 export async function hashPassword(password: string): Promise<string> {
@@ -23,7 +24,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 export interface TokenPayload {
   userId: string;
   email: string;
-  role: "user" | "admin" | "owner";
+  role: UserRole;
   sessionId?: string;
   jti?: string;
   iat?: number;

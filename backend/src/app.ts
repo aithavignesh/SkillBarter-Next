@@ -21,6 +21,7 @@ import { communityRouter } from "./modules/community/community.routes";
 import { safetyRouter } from "./modules/safety/safety.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
 import { analyticsRouter } from "./modules/analytics/analytics.routes";
+import { cmsRouter } from "./modules/cms/cms.routes";
 
 export const app = express();
 
@@ -52,7 +53,11 @@ app.use(
     // Authentication routes have dedicated per-endpoint protections below.
     // Exempt them from the shared API ceiling so normal app traffic cannot
     // consume the same IP budget and block login/OTP for users behind NAT.
-    skip: (req) => /^\/(?:v1\/)?auth(?:\/|$)/.test(req.path),
+    // Also exempt public read-only CMS GET routes so Next.js SSR and link
+    // prefetching from shared proxy IPs cannot trigger false 429s.
+    skip: (req) =>
+      /^\/(?:v1\/)?auth(?:\/|$)/.test(req.path) ||
+      (req.method === "GET" && /^\/(?:v1\/)?cms\/(?!admin(?:\/|$))/.test(req.path)),
   })
 );
 
@@ -111,6 +116,7 @@ apiV1.use("/community", communityRouter);
 apiV1.use("/safety", safetyRouter);
 apiV1.use("/admin", adminRouter);
 apiV1.use("/analytics", analyticsRouter);
+apiV1.use("/cms", cmsRouter);
 
 app.use("/api/v1", apiV1);
 // Alias without v1 for convenience

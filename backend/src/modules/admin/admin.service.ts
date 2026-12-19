@@ -125,10 +125,10 @@ export class AdminService {
       if (adminId === targetUser._id.toString()) {
         throw new AppError("You cannot change your own administrator role", 400, "SELF_ROLE_CHANGE");
       }
-      if (input.role === "admin" && !targetUser.isEmailVerified) {
+      if (input.role !== "user" && !targetUser.isEmailVerified) {
         throw new AppError("The teammate must verify their email before receiving administrator access", 400, "ADMIN_EMAIL_NOT_VERIFIED");
       }
-      if (input.role === "user" && targetUser.role === "admin") {
+      if (input.role !== "admin" && targetUser.role === "admin") {
         const adminCount = await User.countDocuments({ role: "admin" });
         if (adminCount <= 1) {
           throw new AppError("The last administrator cannot be removed", 409, "LAST_ADMIN");
@@ -137,6 +137,7 @@ export class AdminService {
       changes.previousRole = targetUser.role;
       changes.newRole = input.role;
       targetUser.role = input.role;
+      await RefreshSession.deleteMany({ userId: targetUser._id });
     }
 
     if (input.isSuspended !== undefined) {

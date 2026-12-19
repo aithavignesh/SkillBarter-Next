@@ -70,7 +70,11 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     if (!authLoading) {
-      if (!user || user.role !== "admin" && user.role !== "owner") {
+      if (!user || (!["admin", "owner"].includes(user.role))) {
+        if (user && ["content_admin", "publisher", "hr_admin", "support_admin"].includes(user.role)) {
+          router.push("/admin/cms");
+          return;
+        }
         router.push("/dashboard");
         return;
       }
@@ -155,6 +159,12 @@ function AdminDashboardContent() {
               {section === "overview" ? "Overview" : section === "users" ? "People" : section === "reports" ? "Reports" : "Audit"}
             </Link>
           ))}
+          <Link
+            href="/admin/cms"
+            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-700"
+          >
+            Website CMS
+          </Link>
         </div>
       }
     >
@@ -275,6 +285,10 @@ function AdminDashboardContent() {
                 >
                   <option value="all">All roles</option>
                   <option value="user">Users</option>
+                  <option value="content_admin">Content Admins</option>
+                  <option value="publisher">Publishers</option>
+                  <option value="hr_admin">HR Admins</option>
+                  <option value="support_admin">Support Admins</option>
                   <option value="admin">Admins</option>
                   <option value="owner">Platform Owner</option>
                 </select>
@@ -326,29 +340,32 @@ function AdminDashboardContent() {
                         <div className="inline-flex flex-wrap justify-end gap-2">
                           {u.id !== user?.id && (
                             <>
-                              {user?.role === "owner" && <button
-                                type="button"
-                                onClick={async () => {
-                                  const nextRole = u.role === "admin" ? "user" : "admin";
-                                  const action = nextRole === "admin" ? "grant administrator access to" : "remove administrator access from";
-                                  if (!confirm(`Are you sure you want to ${action} ${u.displayName}? Admins can manage users and moderation reports.`)) return;
-                                  try {
-                                    await api.admin.updateUser(u.id, { role: nextRole });
-                                    await fetchAdminData();
-                                  } catch (err: unknown) {
-                                    alert(err instanceof Error ? err.message : "Role update failed");
-                                  }
-                                }}
-                                disabled={u.role !== "admin" && !u.isEmailVerified}
-                                title={u.role !== "admin" && !u.isEmailVerified ? "Verify this teammate's email before granting admin access" : undefined}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
-                                  u.role === "admin"
-                                    ? "border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                                    : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                                }`}
-                              >
-                                {u.role === "admin" ? "Remove Admin" : "Make Admin"}
-                              </button>}
+                              {user?.role === "owner" && (
+                                <select
+                                  aria-label={`Assign role for ${u.displayName}`}
+                                  value={u.role}
+                                  disabled={!u.isEmailVerified}
+                                  title={!u.isEmailVerified ? "Verify this teammate's email before granting admin access" : undefined}
+                                  onChange={async (e) => {
+                                    const nextRole = e.target.value as "user" | "content_admin" | "publisher" | "hr_admin" | "support_admin" | "admin";
+                                    if (!confirm(`Change ${u.displayName}'s role from ${u.role} to ${nextRole}?`)) return;
+                                    try {
+                                      await api.admin.updateUser(u.id, { role: nextRole });
+                                      await fetchAdminData();
+                                    } catch (err: unknown) {
+                                      alert(err instanceof Error ? err.message : "Role update failed");
+                                    }
+                                  }}
+                                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 disabled:opacity-40"
+                                >
+                                  <option value="user">Member</option>
+                                  <option value="content_admin">Content Admin</option>
+                                  <option value="publisher">Publisher</option>
+                                  <option value="hr_admin">HR Admin</option>
+                                  <option value="support_admin">Support Admin</option>
+                                  <option value="admin">Admin</option>
+                                </select>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => handleToggleSuspend(u)}

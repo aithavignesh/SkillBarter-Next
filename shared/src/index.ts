@@ -12,3 +12,4 @@ export * from "./community";
 export * from "./safety";
 export * from "./admin";
 export * from "./analytics";
+export * from "./cms";

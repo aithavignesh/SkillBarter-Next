@@ -66,7 +66,7 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
-  role: "user" | "admin" | "owner";
+  role: "user" | "content_admin" | "publisher" | "hr_admin" | "support_admin" | "admin" | "owner";
   isEmailVerified: boolean;
   onboardingCompleted: boolean;
   isProfilePublic?: boolean;

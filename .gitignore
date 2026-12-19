@@ -18,6 +18,7 @@ coverage/
 
 # logs and OS files
 *.log
+uploads/
 .DS_Store
 Thumbs.db
 

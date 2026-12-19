@@ -1,4 +1,8 @@
+import React, { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { fetchCmsPageServer } from "../../lib/cmsServer";
+import { DynamicCmsPageClient } from "../../components/cms/DynamicCmsPageClient";
 
 // Compatibility layer for deep links that existed in the legacy React Router app.
 // Redirect only to real Next.js destinations; unported workflows must not appear as
@@ -71,8 +75,61 @@ const screenIdTargets: Record<string, (id: string) => string> = {
   "match-details": (id) => `/matches/${encodeURIComponent(id)}`,
 };
 
-export default async function LegacyRoute({ params }: { params: Promise<{ legacy: string[] }> }) {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ legacy: string[] }>;
+  searchParams: Promise<{ preview?: string }>;
+}): Promise<Metadata> {
   const { legacy } = await params;
+  const resolvedSearch = await searchParams;
+  const [section, slug, resourceId] = legacy;
+
+  if (section === "screens") {
+    if (slug && resourceId && screenIdTargets[slug]) {
+      return { title: "SkillBarter" };
+    }
+    const target = slug ? screenTargets[slug] : "/screens";
+    if (!target) notFound();
+    return { title: "SkillBarter" };
+  }
+
+  if (!section) notFound();
+  if (sectionTargets[section]) {
+    return { title: "SkillBarter" };
+  }
+
+  if (legacy.length === 1) {
+    if (resolvedSearch?.preview === "true") {
+      return {
+        title: "Page Preview | SkillBarter",
+        robots: { index: false, follow: false },
+      };
+    }
+    const customPage = await fetchCmsPageServer(section);
+    if (!customPage) {
+      notFound();
+    }
+    return {
+      title: customPage.seo?.title || `${customPage.title} | SkillBarter`,
+      description: customPage.seo?.description || customPage.summary || undefined,
+      ...(customPage.seo?.noIndex ? { robots: { index: false, follow: false } } : {}),
+    };
+  }
+
+  notFound();
+}
+
+export default async function LegacyRoute({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ legacy: string[] }>;
+  searchParams: Promise<{ preview?: string }>;
+}) {
+  const { legacy } = await params;
+  const resolvedSearch = await searchParams;
   const [section, slug, resourceId] = legacy;
 
   if (section === "screens") {
@@ -88,6 +145,23 @@ export default async function LegacyRoute({ params }: { params: Promise<{ legacy
 
   if (!section) notFound();
   const target = sectionTargets[section];
-  if (!target) notFound();
-  redirect(target);
+  if (target) redirect(target);
+
+  if (legacy.length === 1) {
+    const customPage = await fetchCmsPageServer(section);
+    if (customPage || resolvedSearch?.preview === "true") {
+      return (
+        <Suspense fallback={<main className="p-12 text-center text-sm text-slate-500">Loading page...</main>}>
+          <DynamicCmsPageClient
+            slug={section}
+            initialPage={customPage}
+            fallbackTitle={customPage?.title || "Page Preview"}
+            fallbackSubtitle={customPage?.summary || "Checking published page content..."}
+          />
+        </Suspense>
+      );
+    }
+  }
+
+  notFound();
 }
