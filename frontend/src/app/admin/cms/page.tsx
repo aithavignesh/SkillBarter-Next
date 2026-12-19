@@ -40,6 +40,7 @@ function AdminCmsContent() {
   const [summary, setSummary] = useState<CmsDashboardSummaryDto | null>(null);
   const [auditLogs, setAuditLogs] = useState<Array<Record<string, string>>>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = useCallback(async () => {
@@ -48,7 +49,12 @@ function AdminCmsContent() {
         api.cms.admin.dashboard(),
         api.cms.admin.auditLogs(1),
       ]);
-      if (dashRes.status === "fulfilled") setSummary(dashRes.value.summary);
+      if (dashRes.status === "fulfilled") {
+        setSummary(dashRes.value.summary);
+        setDashboardError(null);
+      } else {
+        setDashboardError("We couldn't load the CMS overview. Check your connection and try again.");
+      }
       if (auditRes.status === "fulfilled") setAuditLogs(auditRes.value.items);
     } finally {
       setLoading(false);
@@ -144,13 +150,36 @@ function AdminCmsContent() {
           </div>
         )}
 
-        <nav aria-label="CMS sections" className="flex flex-wrap gap-2">
+        {tab === "dashboard" && dashboardError && !summary && (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p>{dashboardError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void loadDashboard();
+              }}
+              className="self-start rounded-lg bg-red-700 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 sm:self-auto"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        <nav
+          aria-label="CMS sections"
+          className="flex max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+        >
           {tabs.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => setTab(item.key)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+              aria-pressed={tab === item.key}
+              className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d31d24] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#171c26] ${
                 tab === item.key
                   ? "bg-[#d31d24] text-white"
                   : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2b3442] dark:bg-[#171c26] dark:text-[#c3ccd7]"
