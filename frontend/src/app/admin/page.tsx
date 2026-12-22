@@ -19,6 +19,8 @@ function AdminDashboardContent() {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [acquisition, setAcquisition] = useState<{ days: number; totalRegistrations: number; daily: Array<{ date: string; registrations: number; onboardingCompleted: number }> } | null>(null);
   const [conversion, setConversion] = useState<{ registered: number; onboardingCompleted: number; exchangeRequested: number; exchangeCompleted: number } | null>(null);
+  const [systemHealth, setSystemHealth] = useState<{ api: "healthy" | "unavailable"; database: "connected" | "disconnected" | "unknown"; commit: string | null; checkedAt: string } | null>(null);
+  const [healthLoading, setHealthLoading] = useState(false);
   const [tab, setTab] = useState<"overview" | "users" | "reports" | "audit" | "analytics">("overview");
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("all");
@@ -39,6 +41,30 @@ function AdminDashboardContent() {
     else setTab("overview");
   }, [searchParams]);
   const [loading, setLoading] = useState(true);
+  const refreshSystemHealth = useCallback(async () => {
+    setHealthLoading(true);
+    try {
+      const [healthResponse, readyResponse] = await Promise.all([
+        fetch("/api/v1/health", { cache: "no-store" }),
+        fetch("/api/v1/ready", { cache: "no-store" }),
+      ]);
+      const healthPayload = await healthResponse.json().catch(() => null);
+      const readyPayload = await readyResponse.json().catch(() => null);
+      setSystemHealth({
+        api: healthResponse.ok && healthPayload?.status === "ok" ? "healthy" : "unavailable",
+        database: readyResponse.ok && readyPayload?.status === "ready"
+          ? "connected"
+          : readyResponse.status === 503 || readyPayload?.status === "not_ready" ? "disconnected" : "unknown",
+        commit: healthPayload?.commit ?? readyPayload?.commit ?? null,
+        checkedAt: new Date().toISOString(),
+      });
+    } catch {
+      setSystemHealth({ api: "unavailable", database: "unknown", commit: null, checkedAt: new Date().toISOString() });
+    } finally {
+      setHealthLoading(false);
+    }
+  }, []);
+
 
   const fetchAdminData = useCallback(async () => {
     try {
@@ -83,8 +109,9 @@ function AdminDashboardContent() {
         return;
       }
       fetchAdminData();
+      void refreshSystemHealth();
     }
-  }, [user, authLoading, router, fetchAdminData]);
+  }, [user, authLoading, router, fetchAdminData, refreshSystemHealth]);
 
 
   const changeUsersPage = async (nextPage: number) => {
@@ -172,6 +199,33 @@ function AdminDashboardContent() {
         </div>
       }
     >
+      <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="System health">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">System health</h2>
+            <p className="mt-1 text-xs text-slate-500">Live API and database readiness check for this environment.</p>
+          </div>
+          <button type="button" onClick={() => void refreshSystemHealth()} disabled={healthLoading} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+            {healthLoading ? "Checking…" : "Refresh status"}
+          </button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] text-slate-500">API service</p>
+            <p className={`mt-1 text-sm font-bold ${systemHealth?.api === "healthy" ? "text-emerald-700" : systemHealth?.api === "unavailable" ? "text-rose-700" : "text-slate-700"}`}>{systemHealth?.api === "healthy" ? "Healthy" : systemHealth?.api === "unavailable" ? "Unavailable" : "Not checked"}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] text-slate-500">Database</p>
+            <p className={`mt-1 text-sm font-bold ${systemHealth?.database === "connected" ? "text-emerald-700" : systemHealth?.database === "disconnected" ? "text-rose-700" : "text-slate-700"}`}>{systemHealth?.database === "connected" ? "Connected" : systemHealth?.database === "disconnected" ? "Disconnected" : "Unknown"}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] text-slate-500">Deployment commit</p>
+            <p className="mt-1 truncate font-mono text-xs text-slate-700" title={systemHealth?.commit ?? "Not reported"}>{systemHealth?.commit?.slice(0, 12) ?? "Not reported"}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-[10px] text-slate-400">{systemHealth ? `Last checked: ${new Date(systemHealth.checkedAt).toLocaleString()}` : "Health has not been checked yet."} · Manual refresh; not an external uptime monitor.</p>
+      </section>
+
       <div className="space-y-8">
 
       {/* Platform Metric Cards */}
