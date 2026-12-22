@@ -18,7 +18,7 @@ const trackLimiter = rateLimit({
 
 analyticsRouter.post("/track", trackLimiter, optionalAuth, (req, res, next) => analyticsController.track(req, res, next));
 
-analyticsRouter.use(authenticate, requireRole("admin", "owner"));
+analyticsRouter.use(authenticate, requireRole("admin"));
 analyticsRouter.get("/summary", (req, res, next) => analyticsController.getSummary(req, res, next));
 analyticsRouter.get("/reports/daily-acquisition", (req, res, next) => analyticsController.getDailyAcquisition(req, res, next));
 analyticsRouter.get("/reports/conversion-funnel", (req, res, next) => analyticsController.getConversionFunnel(req, res, next));
