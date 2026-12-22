@@ -477,6 +477,14 @@ export const api = {
         body: JSON.stringify({ eventName, metadata }),
       }),
     summary: () => fetchApi<{ summary: AnalyticsSummaryDto }>("/analytics/summary"),
+    dailyAcquisition: (days = 30) =>
+      fetchApi<{ report: { days: number; totalRegistrations: number; daily: Array<{ date: string; registrations: number; onboardingCompleted: number }> } }>(
+        `/analytics/reports/daily-acquisition?days=${encodeURIComponent(String(days))}`
+      ),
+    conversionFunnel: () =>
+      fetchApi<{ funnel: { registered: number; onboardingCompleted: number; exchangeRequested: number; exchangeCompleted: number } }>(
+        "/analytics/reports/conversion-funnel"
+      ),
   },
 
   // Website CMS (Public + Role-Gated Admin)

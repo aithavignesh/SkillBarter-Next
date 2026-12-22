@@ -17,7 +17,11 @@ function AdminDashboardContent() {
   const [usersList, setUsersList] = useState<any[]>([]);
   const [reports, setReports] = useState<ReportDto[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [tab, setTab] = useState<"overview" | "users" | "reports" | "audit">("overview");
+  const [acquisition, setAcquisition] = useState<{ days: number; totalRegistrations: number; daily: Array<{ date: string; registrations: number; onboardingCompleted: number }> } | null>(null);
+  const [conversion, setConversion] = useState<{ registered: number; onboardingCompleted: number; exchangeRequested: number; exchangeCompleted: number } | null>(null);
+  const [systemHealth, setSystemHealth] = useState<{ api: "healthy" | "unavailable"; database: "connected" | "disconnected" | "unknown"; commit: string | null; checkedAt: string } | null>(null);
+  const [healthLoading, setHealthLoading] = useState(false);
+  const [tab, setTab] = useState<"overview" | "users" | "reports" | "audit" | "analytics">("overview");
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("all");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
@@ -33,10 +37,34 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     const section = searchParams.get("section");
-    if (section === "reports" || section === "audit" || section === "users" || section === "overview") setTab(section);
+    if (section === "reports" || section === "audit" || section === "users" || section === "overview" || section === "analytics") setTab(section);
     else setTab("overview");
   }, [searchParams]);
   const [loading, setLoading] = useState(true);
+  const refreshSystemHealth = useCallback(async () => {
+    setHealthLoading(true);
+    try {
+      const [healthResponse, readyResponse] = await Promise.all([
+        fetch("/api/v1/health", { cache: "no-store" }),
+        fetch("/api/v1/ready", { cache: "no-store" }),
+      ]);
+      const healthPayload = await healthResponse.json().catch(() => null);
+      const readyPayload = await readyResponse.json().catch(() => null);
+      setSystemHealth({
+        api: healthResponse.ok && healthPayload?.status === "ok" ? "healthy" : "unavailable",
+        database: readyResponse.ok && readyPayload?.status === "ready"
+          ? "connected"
+          : readyResponse.status === 503 || readyPayload?.status === "not_ready" ? "disconnected" : "unknown",
+        commit: healthPayload?.commit ?? readyPayload?.commit ?? null,
+        checkedAt: new Date().toISOString(),
+      });
+    } catch {
+      setSystemHealth({ api: "unavailable", database: "unknown", commit: null, checkedAt: new Date().toISOString() });
+    } finally {
+      setHealthLoading(false);
+    }
+  }, []);
+
 
   const fetchAdminData = useCallback(async () => {
     try {
@@ -47,8 +75,10 @@ function AdminDashboardContent() {
         api.admin.users(usersPage, userSearch.trim() || undefined, userRoleFilter),
         api.admin.reports(reportsPage, reportStatusFilter),
         api.admin.auditLogs(auditPage, auditActionFilter === "all" ? undefined : auditActionFilter, auditFromDate || undefined, auditToDate || undefined),
+        api.analytics.dailyAcquisition(30),
+        api.analytics.conversionFunnel(),
       ]);
-      const [statsResult, usersResult, reportsResult, auditResult] = results;
+      const [statsResult, usersResult, reportsResult, auditResult, acquisitionResult, conversionResult] = results;
 
       if (statsResult.status === "fulfilled") setStats(statsResult.value.stats);
       else console.error("Admin stats could not be loaded:", statsResult.reason);
@@ -79,8 +109,9 @@ function AdminDashboardContent() {
         return;
       }
       fetchAdminData();
+      void refreshSystemHealth();
     }
-  }, [user, authLoading, router, fetchAdminData]);
+  }, [user, authLoading, router, fetchAdminData, refreshSystemHealth]);
 
 
   const changeUsersPage = async (nextPage: number) => {
@@ -146,7 +177,7 @@ function AdminDashboardContent() {
       description="Supervise user safety, resolve moderation reports, and monitor platform metrics."
       actions={
         <div className="flex flex-wrap gap-1.5" aria-label="Admin sections">
-          {(["overview", "users", "reports", "audit"] as const).map((section) => (
+          {(["overview", "users", "reports", "audit", "analytics"] as const).map((section) => (
             <Link
               key={section}
               href={section === "overview" ? "/admin" : `/admin?section=${section}`}
@@ -156,7 +187,7 @@ function AdminDashboardContent() {
                   : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2b3442] dark:bg-[#171c26] dark:text-[#c3ccd7]"
               }`}
             >
-              {section === "overview" ? "Overview" : section === "users" ? "People" : section === "reports" ? "Reports" : "Audit"}
+              {section === "overview" ? "Overview" : section === "users" ? "People" : section === "reports" ? "Reports" : section === "analytics" ? "Analytics" : "Audit"}
             </Link>
           ))}
           <Link
@@ -168,6 +199,33 @@ function AdminDashboardContent() {
         </div>
       }
     >
+      <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="System health">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">System health</h2>
+            <p className="mt-1 text-xs text-slate-500">Live API and database readiness check for this environment.</p>
+          </div>
+          <button type="button" onClick={() => void refreshSystemHealth()} disabled={healthLoading} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+            {healthLoading ? "Checking…" : "Refresh status"}
+          </button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] text-slate-500">API service</p>
+            <p className={`mt-1 text-sm font-bold ${systemHealth?.api === "healthy" ? "text-emerald-700" : systemHealth?.api === "unavailable" ? "text-rose-700" : "text-slate-700"}`}>{systemHealth?.api === "healthy" ? "Healthy" : systemHealth?.api === "unavailable" ? "Unavailable" : "Not checked"}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] text-slate-500">Database</p>
+            <p className={`mt-1 text-sm font-bold ${systemHealth?.database === "connected" ? "text-emerald-700" : systemHealth?.database === "disconnected" ? "text-rose-700" : "text-slate-700"}`}>{systemHealth?.database === "connected" ? "Connected" : systemHealth?.database === "disconnected" ? "Disconnected" : "Unknown"}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] text-slate-500">Deployment commit</p>
+            <p className="mt-1 truncate font-mono text-xs text-slate-700" title={systemHealth?.commit ?? "Not reported"}>{systemHealth?.commit?.slice(0, 12) ?? "Not reported"}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-[10px] text-slate-400">{systemHealth ? `Last checked: ${new Date(systemHealth.checkedAt).toLocaleString()}` : "Health has not been checked yet."} · Manual refresh; not an external uptime monitor.</p>
+      </section>
+
       <div className="space-y-8">
 
       {/* Platform Metric Cards */}
@@ -209,8 +267,8 @@ function AdminDashboardContent() {
       {/* Main website navigation controls the active admin section. */}
       <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-lg font-bold text-slate-900">{tab === "overview" ? "Overview" : tab === "users" ? "People" : tab === "reports" ? "Safety Reports" : "Audit Trail"}</h2>
-          <p className="mt-1 text-xs text-slate-500">{tab === "overview" ? "A quick view of platform moderation and recent administrative activity." : tab === "users" ? "Manage platform members and their access." : tab === "reports" ? "Review and resolve community safety reports." : "Review administrative activity across the platform."}</p>
+          <h2 className="text-lg font-bold text-slate-900">{tab === "overview" ? "Overview" : tab === "users" ? "People" : tab === "reports" ? "Safety Reports" : tab === "analytics" ? "Analytics & Conversion" : "Audit Trail"}</h2>
+          <p className="mt-1 text-xs text-slate-500">{tab === "overview" ? "A quick view of platform moderation and recent administrative activity." : tab === "users" ? "Manage platform members and their access." : tab === "reports" ? "Review and resolve community safety reports." : tab === "analytics" ? "Track registrations, onboarding, and exchange conversion." : "Review administrative activity across the platform."}</p>
         </div>
         <div className="p-6">
           {/* ADMIN OVERVIEW */}
@@ -263,6 +321,58 @@ function AdminDashboardContent() {
                 )}
               </section>
             </div>
+          )}
+
+          {tab === "analytics" && (
+            <section className="space-y-6" aria-label="Platform analytics">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 p-5">
+                  <p className="text-xs font-semibold text-slate-500">Registrations · last 30 days</p>
+                  <p className="mt-2 text-3xl font-extrabold text-slate-900">{acquisition?.totalRegistrations ?? "—"}</p>
+                  <p className="mt-1 text-xs text-slate-500">New member accounts created in the selected period.</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 p-5">
+                  <p className="text-xs font-semibold text-slate-500">Registered members · all time</p>
+                  <p className="mt-2 text-3xl font-extrabold text-slate-900">{conversion?.registered ?? "—"}</p>
+                  <p className="mt-1 text-xs text-slate-500">Member accounts, excluding administrative roles.</p>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 p-5">
+                <h3 className="text-sm font-bold text-slate-900">Daily registrations and onboarding</h3>
+                <p className="mt-1 text-xs text-slate-500">UTC daily totals for the last 30 days.</p>
+                {!acquisition ? <p className="mt-5 text-sm text-slate-500">Analytics data is unavailable. Check the report API and database.</p> : (
+                  <div className="mt-5 space-y-2">
+                    {acquisition.daily.map((item) => {
+                      const peak = Math.max(1, ...acquisition.daily.map((day) => Math.max(day.registrations, day.onboardingCompleted)));
+                      return <div key={item.date} className="grid grid-cols-[76px_1fr_38px] items-center gap-3 text-[11px]">
+                        <span className="text-slate-500">{item.date.slice(5)}</span>
+                        <div className="space-y-1">
+                          <div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-sky-600" style={{ width: `${(item.registrations / peak) * 100}%` }} /></div>
+                          <div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${(item.onboardingCompleted / peak) * 100}%` }} /></div>
+                        </div>
+                        <span className="text-right tabular-nums text-slate-600">{item.registrations}</span>
+                      </div>;
+                    })}
+                    <div className="flex gap-4 pt-2 text-[11px] text-slate-500"><span>Blue: registrations</span><span>Green: onboarding completed</span></div>
+                  </div>
+                )}
+              </div>
+              <div className="rounded-2xl border border-slate-200 p-5">
+                <h3 className="text-sm font-bold text-slate-900">Conversion funnel · all time</h3>
+                <div className="mt-4 grid gap-3 sm:grid-cols-4">
+                  {[
+                    ["Registered", conversion?.registered],
+                    ["Onboarding completed", conversion?.onboardingCompleted],
+                    ["Exchange requested", conversion?.exchangeRequested],
+                    ["Exchange completed", conversion?.exchangeCompleted],
+                  ].map(([label, value]) => <div key={String(label)} className="rounded-xl bg-slate-50 p-4">
+                    <p className="text-2xl font-extrabold tabular-nums text-slate-900">{value ?? "—"}</p>
+                    <p className="mt-1 text-xs text-slate-500">{label}</p>
+                  </div>)}
+                </div>
+                <p className="mt-3 text-[11px] text-slate-400">Funnel values are aggregate event counts, not unique-user conversion rates.</p>
+              </div>
+            </section>
           )}
 
           {/* TAB 1: USERS */}
