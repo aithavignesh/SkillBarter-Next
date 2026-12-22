@@ -147,7 +147,7 @@ export class AuthService {
     await AnalyticsEvent.create({
       eventName: "USER_REGISTERED",
       userId: user._id,
-      metadata: { email: user.email },
+      metadata: {},
       timestamp: new Date(),
     });
 
