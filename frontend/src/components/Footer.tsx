@@ -8,8 +8,8 @@ export function Footer() {
   return (
     <footer className="footer-cinematic border-t border-[#26324b] py-12 text-xs">
       <div className="footer-cinematic__content mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
-          <div>
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="col-span-2 sm:col-span-1">
             <div className="mb-3 flex items-center gap-2 text-lg font-bold text-white">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#d31d24] text-white">
                 <Repeat aria-hidden="true" className="h-4 w-4" />

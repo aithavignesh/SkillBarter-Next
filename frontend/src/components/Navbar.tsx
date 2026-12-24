@@ -443,7 +443,7 @@ export function Navbar({ installButton }: { installButton?: React.ReactNode }) {
         <nav
           id="skillbarter-mobile-menu"
           aria-label="Mobile navigation"
-          className="space-y-1 border-t border-slate-200 bg-white px-4 pb-4 pt-2 dark:border-[#2b3442] dark:bg-[#171c26] lg:hidden"
+          className="max-h-[calc(100vh-64px)] space-y-1 overflow-y-auto border-t border-slate-200 bg-white px-4 pb-4 pt-2 dark:border-[#2b3442] dark:bg-[#171c26] lg:hidden"
         >
           {navLinks.map((item) => (
             <Link

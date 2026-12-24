@@ -47,7 +47,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className="h-full bg-[#f7f7f5] text-[#17233b] antialiased">
-      <body className="flex min-h-full flex-col pb-16 font-sans lg:pb-0">
+      <body className="flex min-h-full flex-col font-sans">
         <ThemeProvider>
           <ToastProvider>
             <PwaProvider>

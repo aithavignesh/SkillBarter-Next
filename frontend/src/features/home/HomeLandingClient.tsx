@@ -383,7 +383,7 @@ export function HomeLandingClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7f5] text-[#17233b] dark:bg-[#10141c] dark:text-[#f2f5f8]">
+    <div className="landing-page min-h-screen bg-[#f7f7f5] text-[#17233b] dark:bg-[#10141c] dark:text-[#f2f5f8]">
       {isPreview && activePage && (activePage.hasPendingDraft || activePage.status !== "PUBLISHED") && (
         <div role="status" className="bg-amber-100 px-4 py-2 text-center text-xs font-bold text-amber-900">
           CMS Preview Mode — Viewing staged homepage draft before publication.

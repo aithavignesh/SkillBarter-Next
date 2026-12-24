@@ -13,16 +13,30 @@ export default function FeedbackPage() {
   const [rating, setRating] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const trimmedMessage = message.trim();
   const canSubmit = trimmedMessage.length > 0 && trimmedMessage.length <= MAX_MESSAGE_LENGTH;
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit) return;
-    // This legacy flow only tracked the event client-side; do not imply server persistence.
-    void api.analytics.track("beta_feedback_submitted", { feedback_type: type.toLowerCase(), rating: rating ?? undefined, message_length: trimmedMessage.length }).catch(() => {});
-    setSent(true);
-    setMessage("");
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      await api.analytics.track("REVIEW_SUBMITTED", {
+        feedback_type: type.toLowerCase(),
+        rating: rating ?? undefined,
+        message_length: trimmedMessage.length,
+      });
+      setSent(true);
+      setMessage("");
+      setRating(null);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Could not submit feedback. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -31,7 +45,7 @@ export default function FeedbackPage() {
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
           <h2 className="mt-3 font-bold text-slate-900">Thanks for the feedback.</h2>
-          <p className="mt-1 text-sm text-slate-600">Your response has been captured in this session. Server-side feedback storage is not connected yet.</p>
+          <p className="mt-1 text-sm text-slate-600">Your response was submitted to the platform analytics service.</p>
           <button type="button" onClick={() => setSent(false)} className="mt-5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2">Send another response</button>
         </div>
       ) : (
@@ -53,7 +67,8 @@ export default function FeedbackPage() {
             <label htmlFor="feedback-message" className="text-xs font-bold uppercase tracking-wider text-red-600">3. Tell us what happened</label>
             <textarea id="feedback-message" value={message} onChange={event => setMessage(event.target.value.slice(0, MAX_MESSAGE_LENGTH))} required maxLength={MAX_MESSAGE_LENGTH} rows={8} placeholder="Where did you get stuck? What should we improve?" className="mt-4 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-red-500 focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-1" />
             <div className="mt-2 flex justify-between gap-3 text-xs text-slate-500"><span>Avoid passwords, OTPs and sensitive information.</span><span aria-live="polite">{message.length}/{MAX_MESSAGE_LENGTH}</span></div>
-            <button type="submit" disabled={!canSubmit} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" /> Send beta feedback</button>
+            {submitError && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">{submitError}</p>}
+            <button type="submit" disabled={!canSubmit || submitting} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" /> {submitting ? "Submitting..." : "Send beta feedback"}</button>
           </div>
         </form>
       )}

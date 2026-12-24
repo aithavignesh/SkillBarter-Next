@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import { AppPageShell } from "../../components/ui/AppPageShell";
-import { PlatformStatsDto, ReportDto } from "@skillbarter/shared";
-import { ShieldCheck } from "lucide-react";
+import { AnalyticsSummaryDto, PlatformStatsDto, ReportDto } from "@skillbarter/shared";
+import { BarChart3, MessageSquareText, ShieldCheck } from "lucide-react";
 
 function AdminDashboardContent() {
   const router = useRouter();
@@ -17,7 +17,10 @@ function AdminDashboardContent() {
   const [usersList, setUsersList] = useState<any[]>([]);
   const [reports, setReports] = useState<ReportDto[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [tab, setTab] = useState<"overview" | "users" | "reports" | "audit">("overview");
+  const [tab, setTab] = useState<"overview" | "users" | "reports" | "audit" | "analytics" | "feedback">("overview");
+  const [analytics, setAnalytics] = useState<AnalyticsSummaryDto | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("all");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
@@ -33,7 +36,7 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     const section = searchParams.get("section");
-    if (section === "reports" || section === "audit" || section === "users" || section === "overview") setTab(section);
+    if (section === "reports" || section === "audit" || section === "users" || section === "overview" || section === "analytics" || section === "feedback") setTab(section);
     else setTab("overview");
   }, [searchParams]);
   const [loading, setLoading] = useState(true);
@@ -47,8 +50,9 @@ function AdminDashboardContent() {
         api.admin.users(usersPage, userSearch.trim() || undefined, userRoleFilter),
         api.admin.reports(reportsPage, reportStatusFilter),
         api.admin.auditLogs(auditPage, auditActionFilter === "all" ? undefined : auditActionFilter, auditFromDate || undefined, auditToDate || undefined),
+        api.analytics.summary(),
       ]);
-      const [statsResult, usersResult, reportsResult, auditResult] = results;
+      const [statsResult, usersResult, reportsResult, auditResult, analyticsResult] = results;
 
       if (statsResult.status === "fulfilled") setStats(statsResult.value.stats);
       else console.error("Admin stats could not be loaded:", statsResult.reason);
@@ -61,6 +65,14 @@ function AdminDashboardContent() {
 
       if (auditResult.status === "fulfilled") { setAuditLogs(auditResult.value.items); setAuditMeta(auditResult.value.meta); }
       else console.error("Admin audit logs could not be loaded:", auditResult.reason);
+
+      setAnalyticsLoading(true);
+      setAnalyticsError("");
+      if (analyticsResult.status === "fulfilled") setAnalytics(analyticsResult.value.summary);
+      else {
+        setAnalyticsError(analyticsResult.reason instanceof Error ? analyticsResult.reason.message : "Analytics could not be loaded.");
+      }
+      setAnalyticsLoading(false);
     } catch (err) {
       console.error("Admin fetch error:", err);
     } finally {
@@ -146,7 +158,7 @@ function AdminDashboardContent() {
       description="Supervise user safety, resolve moderation reports, and monitor platform metrics."
       actions={
         <div className="flex flex-wrap gap-1.5" aria-label="Admin sections">
-          {(["overview", "users", "reports", "audit"] as const).map((section) => (
+          {(["overview", "analytics", "users", "reports", "feedback", "audit"] as const).map((section) => (
             <Link
               key={section}
               href={section === "overview" ? "/admin" : `/admin?section=${section}`}
@@ -156,7 +168,7 @@ function AdminDashboardContent() {
                   : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2b3442] dark:bg-[#171c26] dark:text-[#c3ccd7]"
               }`}
             >
-              {section === "overview" ? "Overview" : section === "users" ? "People" : section === "reports" ? "Reports" : "Audit"}
+              {section === "overview" ? "Overview" : section === "analytics" ? "Analytics" : section === "users" ? "People" : section === "reports" ? "Reports" : section === "feedback" ? "Feedback" : "Audit"}
             </Link>
           ))}
           <Link
@@ -209,8 +221,8 @@ function AdminDashboardContent() {
       {/* Main website navigation controls the active admin section. */}
       <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-lg font-bold text-slate-900">{tab === "overview" ? "Overview" : tab === "users" ? "People" : tab === "reports" ? "Safety Reports" : "Audit Trail"}</h2>
-          <p className="mt-1 text-xs text-slate-500">{tab === "overview" ? "A quick view of platform moderation and recent administrative activity." : tab === "users" ? "Manage platform members and their access." : tab === "reports" ? "Review and resolve community safety reports." : "Review administrative activity across the platform."}</p>
+          <h2 className="text-lg font-bold text-slate-900">{tab === "overview" ? "Overview" : tab === "analytics" ? "Analytics & Insights" : tab === "users" ? "People" : tab === "reports" ? "Safety Reports" : tab === "feedback" ? "Customer Feedback" : "Audit Trail"}</h2>
+          <p className="mt-1 text-xs text-slate-500">{tab === "overview" ? "A quick view of platform moderation and recent administrative activity." : tab === "analytics" ? "Track growth, engagement, conversion and recent platform activity." : tab === "users" ? "Manage platform members and their access." : tab === "reports" ? "Review and resolve community safety reports." : tab === "feedback" ? "Review submitted feedback and route member requests." : "Review administrative activity across the platform."}</p>
         </div>
         <div className="p-6">
           {/* ADMIN OVERVIEW */}
@@ -262,6 +274,154 @@ function AdminDashboardContent() {
                   ))
                 )}
               </section>
+            </div>
+          )}
+
+          {/* ANALYTICS */}
+          {tab === "analytics" && (
+            <div className="space-y-6">
+              {analyticsLoading ? (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading analytics">
+                  {[0,1,2,3].map((item) => <div key={item} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />)}
+                </div>
+              ) : analyticsError ? (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5">
+                  <p className="text-sm font-bold text-rose-800">Analytics unavailable</p>
+                  <p className="mt-1 text-xs text-rose-700">{analyticsError}</p>
+                  <button type="button" onClick={() => fetchAdminData()} className="mt-3 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700">Retry</button>
+                </div>
+              ) : !analytics ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">No analytics data is available yet.</div>
+              ) : (
+                <>
+                  {(() => {
+                    const registrations = analytics.eventsByType.USER_REGISTERED || 0;
+                    const completions = analytics.eventsByType.EXCHANGE_COMPLETED || 0;
+                    const requested = analytics.eventsByType.EXCHANGE_REQUESTED || 0;
+                    const conversion = requested > 0 ? Math.round((completions / requested) * 100) : 0;
+                    const activity = analytics.recentEvents
+                      .slice()
+                      .reverse()
+                      .reduce<Record<string, number>>((acc, event) => {
+                        const day = new Date(event.timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+                        acc[day] = (acc[day] || 0) + 1;
+                        return acc;
+                      }, {});
+                    const activityEntries = Object.entries(activity).slice(-8);
+                    const maxActivity = Math.max(...activityEntries.map(([, value]) => value), 1);
+                    const eventEntries = Object.entries(analytics.eventsByType).sort((a, b) => b[1] - a[1]).slice(0, 8);
+                    const maxEvent = Math.max(...eventEntries.map(([, value]) => value), 1);
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                          {[
+                            ["Tracked events", analytics.totalEvents, "BarChart3"],
+                            ["Registrations", registrations, "Users"],
+                            ["Exchange requests", requested, "Activity"],
+                            ["Conversion", `${conversion}%`, "Conversions"],
+                          ].map(([label, value]) => (
+                            <div key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-4">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
+                              <p className="mt-2 text-2xl font-extrabold text-slate-900">{value}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="grid gap-4 lg:grid-cols-2">
+                          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-bold text-slate-900">Daily activity</p>
+                                <p className="mt-1 text-xs text-slate-500">Events in the latest available window</p>
+                              </div>
+                              <BarChart3 className="h-5 w-5 text-red-600" />
+                            </div>
+                            {activityEntries.length === 0 ? (
+                              <div className="py-12 text-center text-sm text-slate-500">No recent activity</div>
+                            ) : (
+                              <div className="mt-5 flex h-52 items-end gap-2" role="img" aria-label="Daily activity bar chart">
+                                {activityEntries.map(([day, value]) => (
+                                  <div key={day} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                                    <span className="text-[10px] font-bold text-slate-600">{value}</span>
+                                    <div className="w-full max-w-10 rounded-t-md bg-red-600" style={{ height: `${Math.max(8, (value / maxActivity) * 160)}px` }} />
+                                    <span className="w-full truncate text-center text-[9px] text-slate-500">{day}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </section>
+
+                          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+                            <p className="text-sm font-bold text-slate-900">Event distribution</p>
+                            <p className="mt-1 text-xs text-slate-500">Most frequent tracked actions</p>
+                            {eventEntries.length === 0 ? (
+                              <div className="py-12 text-center text-sm text-slate-500">No events recorded</div>
+                            ) : (
+                              <div className="mt-5 space-y-3">
+                                {eventEntries.map(([name, value]) => (
+                                  <div key={name}>
+                                    <div className="mb-1 flex justify-between gap-3 text-[11px]">
+                                      <span className="truncate font-semibold text-slate-700">{name.replaceAll("_", " ")}</span>
+                                      <span className="font-bold text-slate-900">{value}</span>
+                                    </div>
+                                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                                      <div className="h-full rounded-full bg-slate-900" style={{ width: `${Math.max(3, (value / maxEvent) * 100)}%` }} />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </section>
+                        </div>
+
+                        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-bold text-slate-900">Recent acquisition events</p>
+                              <p className="mt-1 text-xs text-slate-500">Latest registration and product activity</p>
+                            </div>
+                          </div>
+                          {analytics.recentEvents.length === 0 ? (
+                            <div className="mt-4 rounded-xl bg-slate-50 py-8 text-center text-sm text-slate-500">No acquisition events yet.</div>
+                          ) : (
+                            <div className="mt-4 overflow-x-auto">
+                              <table className="w-full text-left text-xs">
+                                <thead><tr className="border-b border-slate-200 text-slate-400"><th className="pb-3">Event</th><th className="pb-3">Date</th><th className="pb-3">User</th></tr></thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {analytics.recentEvents.slice(0, 10).map((event, index) => (
+                                    <tr key={`${event.timestamp}-${index}`}>
+                                      <td className="py-3 font-semibold text-slate-800">{event.eventName.replaceAll("_", " ")}</td>
+                                      <td className="py-3 text-slate-500">{new Date(event.timestamp).toLocaleString()}</td>
+                                      <td className="py-3 font-mono text-[10px] text-slate-500">{event.userId ? event.userId.slice(-8) : "Guest"}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </section>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
+            </div>
+          )}
+
+          {tab === "feedback" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <MessageSquareText className="h-4 w-4 text-red-600" />
+                  <p className="text-sm font-bold text-slate-900">Feedback queue</p>
+                </div>
+                <Link href="/admin/cms" className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">Manage published testimonials</Link>
+              </div>
+              <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+                <MessageSquareText className="mx-auto h-7 w-7 text-slate-400" />
+                <p className="mt-3 text-sm font-bold text-slate-800">Beta feedback storage is not connected</p>
+                <p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-slate-500">The public feedback form can collect browser-side responses, but there is no customer-feedback API or moderation queue yet. This area is ready for the technical team to connect.</p>
+              </div>
             </div>
           )}
 
